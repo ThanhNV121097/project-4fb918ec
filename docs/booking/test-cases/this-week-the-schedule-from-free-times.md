@@ -191,7 +191,7 @@ Check: interact_page
 **Scenario**: contract — availability success shape
 **Given**: the business's clock reads 2026-12-16T10:00:00+07:00; the seeded therapists and settings exist.
 **When**: `GET /v1/availability?minutes=60&days=7` is requested with no credentials.
-**Then**: status `200`; header `Cache-Control: no-store`; the body has `minutes` 60, `from` "2026-12-16", `days` 7; `therapists` lists Lan Anh and Minh Thư in team order; each therapist has exactly seven `days` entries with consecutive dates from 2026-12-16 to 2026-12-22; each `times[]` entry has `start` in `HH:MM` and `is_free` as a boolean; Lan Anh's entry for 2026-12-24 has `times` as an empty array.
+**Then**: status `200`; header `Cache-Control: no-store`; the body has `minutes` 60, `from` "2026-12-16", `days` 7; `therapists` lists Lan Anh and Minh Thư in team order; each therapist has exactly seven `days` entries with consecutive dates from 2026-12-16 to 2026-12-22; each `times[]` entry has `start` in `HH:MM` and `is_free` as a boolean; Lan Anh's entry for Sunday 2026-12-20 has `times` as an empty array.
 Traces: contract (GET /v1/availability §3.9 success response)
 Check: fetch_url
 
