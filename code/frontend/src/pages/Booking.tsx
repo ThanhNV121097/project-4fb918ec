@@ -39,8 +39,10 @@ export default function Booking() {
   if (!b) return <Missing />;
   return (
     <div className="pb-8">
-      <Answer b={b} />
-      <Road status={b.status ?? "confirmed"} />
+      <div className="lg:grid lg:grid-cols-[1fr_28rem] lg:items-end lg:gap-16">
+        <Answer b={b} />
+        <Road status={b.status ?? "confirmed"} />
+      </div>
       <section className="mt-12 grid gap-10 lg:grid-cols-[26rem_1fr] lg:gap-16">
         <BookingSummary treatment={t} kind={kinds.find((k) => k.id === t?.category)?.name} minutes={b.minutes} therapist={p ? shortName(p.name) : undefined}
           date={b.date} start={b.start} price={b.price}>
@@ -86,7 +88,7 @@ function Road({ status }: { status: string }) {
   const at = STEP[status] ?? -1;
   if (at < 0) return null;
   return (
-    <ol data-testid="booking-steps" className="mt-10 grid grid-cols-2 gap-y-4 border-t border-line pt-5 md:grid-cols-4">
+    <ol data-testid="booking-steps" className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5 lg:mt-0 lg:border-t-0 lg:pb-1">
       {steps.map((s, i) => (
         <li key={s} aria-current={i === at ? "step" : undefined} className={`flex items-center gap-3 text-sm ${i <= at ? "text-ink" : "text-ink-soft"}`}>
           <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] tabular-nums ${i < at ? "border-ink bg-ink text-ground" : i === at ? "border-accent bg-accent text-accent-ink" : "border-line"}`}>
