@@ -18,8 +18,13 @@ const TONE = { confirmed: "good", completed: "neutral", cancelled: "off", no_sho
  */
 export default function AdminBookings() {
   const nav = useAdminNav();
-  const status = (v: string) => useContent(`pages.admin.bookings.status_${v}`);
-  const labels = { confirmed: status("confirmed"), completed: status("completed"), cancelled: status("cancelled"), no_show: status("no_show"), pending: status("pending") };
+  const labels = {
+    confirmed: useContent("pages.admin.bookings.status_confirmed"),
+    completed: useContent("pages.admin.bookings.status_completed"),
+    cancelled: useContent("pages.admin.bookings.status_cancelled"),
+    no_show: useContent("pages.admin.bookings.status_no_show"),
+    pending: useContent("pages.admin.bookings.status_pending"),
+  };
   const columns: Column<Row>[] = [
     { key: "date", label: useContent("pages.admin.bookings.col_when"), sortable: true, render: (r) => `${formatDate(String(r.date), "medium")}, ${clock(String(r.start))}` },
     { key: "customer", label: useContent("pages.admin.bookings.col_guest"), sortable: true },
