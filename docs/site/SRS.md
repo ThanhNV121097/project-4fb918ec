@@ -135,7 +135,7 @@ Behaviour:
 Behaviour:
 
 1. The page has a visually hidden heading "Sen Trắng Spa — facials, massage and herbal rituals in Đà Nẵng" (for search and screen readers).
-2. The hero is two photographs side by side, each with a thin frame over it naming one treatment, its kind of care ("Care") and its price ("From" the treatment's price). The two are the first two favourite treatments (flag "A favourite") that are bookable; each is a link to that treatment's page. With no favourite the hero is not drawn.
+2. The hero is two photographs side by side, each with a thin frame over it naming one treatment, its kind of care ("Care") and its price ("From" the treatment's price). The two are the first two favourite treatments (flag "A favourite") that are bookable; each is a link to that treatment's page. With exactly one favourite the hero shows that one framed photograph alone, at the same height, and nothing is left empty beside it. With no favourite the hero is not drawn.
 3. Beneath it a row of small white cards that runs off the right edge shows each other bookable treatment that is not a favourite and not the one in detail, with its picture, name, price and lengths (for example "60 / 90 min"), each a link to its page.
 4. "Six pairs of hands, one short menu." shows the story line, three counted figures — therapists (number of therapist records), treatments (number of bookable treatments), and "guest reviews, average" with the review count and the average rating to one decimal (only when at least one review exists) — and two pictures.
 5. "Most booked this season" shows up to four favourite treatments as cards, and "See every treatment" to `/treatments`.
