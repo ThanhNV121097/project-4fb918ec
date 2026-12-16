@@ -1,0 +1,11 @@
+[
+  { "id": "g-lotus-mask", "image": "/images/gallery-1.webp", "caption": "A white-lotus mask, ten minutes in", "kind": "treatment", "featured": true, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-herbs", "image": "/images/gallery-2.webp", "caption": "Lemongrass, ginger and turmeric before the steam", "kind": "herbs", "featured": true, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-hands", "image": "/images/gallery-3.webp", "caption": "Warm oil, slow hands", "kind": "treatment", "featured": true, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-room", "image": "/images/gallery-4.webp", "caption": "A treatment room at An Thượng", "kind": "space", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-towels", "image": "/images/gallery-5.webp", "caption": "Warm towels, ready for the next guest", "kind": "space", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-scalp", "image": "/images/gallery-6.webp", "caption": "The scalp massage that comes with every hair wash", "kind": "treatment", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-lotus", "image": "/images/gallery-7.webp", "caption": "Sen, the white lotus, from the pond down the road", "kind": "herbs", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-stones", "image": "/images/gallery-8.webp", "caption": "Basalt stones, warming in water", "kind": "treatment", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
+  { "id": "g-candles", "image": "/images/gallery-9.webp", "caption": "Candles come on at four", "kind": "space", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] }
+]
