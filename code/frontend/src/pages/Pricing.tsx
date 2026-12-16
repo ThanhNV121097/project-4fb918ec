@@ -33,6 +33,10 @@ export default function Pricing() {
   const minWord = useContent("pages.pricing.min");
   const days = useContent("pages.pricing.days");
   const sameVisit = useContent("pages.pricing.same_visit");
+  const plansLabel = useContent("pages.pricing.heading");
+  const menuLabel = useContent("pages.pricing.menu_title");
+  const bookLabel = useContent("pages.pricing.col_book");
+  const most = "mb-3 block h-3 text-[11px] font-medium uppercase leading-3 tracking-[0.14em] text-ink before:mr-2 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full before:bg-accent before:align-middle";
   const th = "py-3 pr-6 text-left text-xs font-normal uppercase tracking-wider text-ink-soft";
   const rows: { label: string; cell: (p: Plan) => React.ReactNode }[] = [
     { label: useContent("pages.pricing.row_visits"), cell: (p) => <span className="tabular-nums">{p.visits}</span> },
@@ -49,15 +53,14 @@ export default function Pricing() {
 
       {/* From 768px: a real table, one column a plan. */}
       <div className="mt-10 hidden md:block">
-        <table data-testid="plans-table" className="w-full table-fixed border-separate border-spacing-x-3 text-sm">
-          <caption className="sr-only"><T k="pages.pricing.heading" /></caption>
+        <table data-testid="plans-table" aria-label={plansLabel} className="w-full table-fixed border-separate border-spacing-x-3 text-sm">
           <colgroup><col className="w-[14%]" />{plans.map((p) => <col key={p.id} />)}</colgroup>
           <thead>
             <tr>
               <td />
               {plans.map((p) => (
                 <th key={p.id} scope="col" data-record={`plans:${p.id}`} className={`rounded p-5 text-left align-top font-normal ${p.featured ? "bg-[var(--accent-soft)]" : tintOf(p.id)}`}>
-                  <span className="mb-3 block h-3 text-[11px] font-medium uppercase leading-3 tracking-[0.14em] text-accent">{p.featured && <T k="pages.pricing.most" />}</span>
+                  <span className={p.featured ? most : most.replace(/before:\S+/g, "").trim()}>{p.featured && <T k="pages.pricing.most" />}</span>
                   <span className="block text-2xl leading-tight tracking-tight text-ink">{p.name}</span>
                   <span className="mt-1 block min-h-[2.5rem] text-xs leading-snug text-ink-soft">{p.tagline}</span>
                   <span className="mt-5 block text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{formatPrice(p.price)}</span>
@@ -80,7 +83,7 @@ export default function Pricing() {
       <div className="mt-8 flex flex-col gap-4 md:hidden">
         {plans.map((p) => (
           <article key={p.id} data-record={`plans:${p.id}`} className={`rounded p-5 ${p.featured ? "bg-[var(--accent-soft)]" : tintOf(p.id)}`}>
-            {p.featured && <T k="pages.pricing.most" as="span" className="mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-accent" />}
+            {p.featured && <T k="pages.pricing.most" as="span" className={most} />}
             <h2 className="text-2xl leading-tight tracking-tight text-ink">{p.name}</h2>
             <p className="mt-1 text-xs text-ink-soft">{p.tagline}</p>
             <p className="mt-4 text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{formatPrice(p.price)}</p>
@@ -104,15 +107,14 @@ export default function Pricing() {
           <T k="pages.pricing.menu_title" as="h2" className="text-[length:var(--size-h2)] leading-[1.04] text-ink" />
           <T k="pages.pricing.menu_aside" as="p" className="hidden max-w-[30ch] text-right text-xs leading-snug text-ink-soft md:block" />
         </div>
-        <table data-testid="menu-table" className="mt-2 w-full text-sm">
-          <caption className="sr-only"><T k="pages.pricing.menu_title" /></caption>
+        <table data-testid="menu-table" aria-label={menuLabel} className="mt-2 w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-ink-soft">
               <th scope="col" className="py-3 pr-4 font-normal"><T k="pages.pricing.col_treatment" /></th>
               <th scope="col" className="hidden py-3 pr-4 font-normal md:table-cell"><T k="pages.pricing.col_kind" /></th>
               <th scope="col" className="py-3 pr-4 text-right font-normal"><span className="tabular-nums">60</span> {minWord}</th>
               <th scope="col" className="py-3 pr-4 text-right font-normal"><span className="tabular-nums">90</span> {minWord}</th>
-              <th scope="col" className="py-3 text-right font-normal"><span className="sr-only"><T k="pages.pricing.col_book" /></span></th>
+              <th scope="col" aria-label={bookLabel} className="py-3 text-right font-normal" />
             </tr>
           </thead>
           <tbody>
