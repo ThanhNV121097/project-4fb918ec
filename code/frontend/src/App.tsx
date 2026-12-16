@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import AdminLoading from "./components/AdminLoading";
 import ContactDock from "./components/ContactDock";
 import { Motion } from "./motion";
 import RequireRole from "./components/RequireRole";
@@ -76,9 +77,20 @@ function OwnerOnly({ children }: { children: ReactNode }) {
   return <RequireRole roles={["admin"]}>{children}</RequireRole>;
 }
 
+/**
+ * While a lazy page's file is on its way: a management page draws the
+ * dashboard's shell, so the owner never sees a blank screen; the owner's door
+ * and the guest pages hold their own ground.
+ */
+function RouteFallback() {
+  const { pathname } = useLocation();
+  const working = pathname.startsWith("/admin") && pathname !== "/admin/sign-in";
+  return working ? <AdminLoading /> : null;
+}
+
 export default function App() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route element={<Shell />}>
           <Route path="/" element={<Home />} />
