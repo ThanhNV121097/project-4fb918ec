@@ -37,7 +37,7 @@ export default function FitWord({ k, className = "" }: { k: string; className?: 
   }, [text]);
   return (
     <p ref={box} aria-hidden="true" style={size ? { fontSize: `${size}px` } : undefined}
-      className={`overflow-hidden whitespace-nowrap font-display text-[17vw] font-medium leading-[0.92] tracking-[-0.05em] text-ink ${className}`}>
+      className={`overflow-hidden whitespace-nowrap pb-[0.16em] font-display text-[17vw] font-medium leading-[0.92] tracking-[-0.05em] text-ink ${className}`}>
       <T k={k} as="span" className="inline-block" />
     </p>
   );
