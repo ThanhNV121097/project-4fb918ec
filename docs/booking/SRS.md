@@ -186,7 +186,7 @@ Behaviour:
 | AC-3 | Opening 09:00, step 30, 60 minutes, a therapist on 13:00–21:00 | Her times for a day are read | They run 13:00, 13:30 … 20:00 |
 | AC-4 | The same with 90 minutes | Her times are read | They run 13:00 … 19:30 |
 | AC-5 | A therapist with a day off or "Away" | Her times for that day are read | None |
-| AC-6 | A booking 14:00–15:00 and a gap of 15 minutes | Her times are read | 13:00 (ending 14:00, gap short), 13:30, 14:00, 14:30 and 15:00 are taken; 15:15 is not offered unless the step allows it, and 15:30 is free |
+| AC-6 | A booking 14:00–15:00, a gap of 15 minutes, starts every 30 minutes and a length of 60 | Her times are read | 12:30 and 15:30 are free; 13:00, 13:30, 14:00, 14:30 and 15:00 are taken |
 | AC-7 | The booking is then cancelled | The times are read | 14:00 is free |
 | AC-8 | The lead time is 120 minutes and it is 10:00 | Today's times are read | Starts before 12:00 are taken |
 | AC-9 | A treatment given | The response is read | Only therapists who give that kind of care are present |
