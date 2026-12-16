@@ -322,7 +322,7 @@ Behaviour:
 
 Behaviour:
 
-1. Registration and sign-in (the customer and the owner's form share the same endpoint) each allow 20 attempts per hour from one client address; the 21st attempt in the window is refused with the status "too many requests" and the form shows "Too many attempts. Please try again later."
+1. Registration and sign-in each allow 20 attempts (successful or not) per hour from one client address. The customer's `/sign-in` and the owner's `/admin/sign-in` share the same endpoint and therefore one sign-in counter; registration has a counter of its own; the 21st attempt in the window is refused with the status "too many requests" and the form shows "Too many attempts. Please try again later."
 2. A refused attempt is never checked against the password.
 3. The limit applies to guests only; it does not affect an already signed-in session's other requests.
 
