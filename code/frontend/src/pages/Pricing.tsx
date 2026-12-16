@@ -124,7 +124,7 @@ export default function Pricing() {
                   <td className="hidden py-3.5 pr-4 text-ink-soft md:table-cell">{kinds.find((k) => k.id === t.category)?.name}</td>
                   <td className="py-3.5 pr-4 text-right tabular-nums text-ink">{at(60) ? formatPrice(at(60)?.price) : "–"}</td>
                   <td className="py-3.5 pr-4 text-right tabular-nums text-ink">{at(90) ? formatPrice(at(90)?.price) : "–"}</td>
-                  <td className="py-3.5 text-right"><Link to={`/book?treatment=${t.id}`} aria-label={`${t.name}`} className="inline-flex items-center gap-1 text-xs font-medium text-ink underline underline-offset-4 hover:text-accent"><T k="pages.pricing.col_book" /><Icon name="next" size={14} /></Link></td>
+                  <td className="py-3.5 text-right"><Link to={`/book?treatment=${t.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-ink underline underline-offset-4 hover:text-accent"><T k="pages.pricing.col_book" /><span className="sr-only"> {t.name}</span><Icon name="next" size={14} /></Link></td>
                 </tr>
               );
             })}
