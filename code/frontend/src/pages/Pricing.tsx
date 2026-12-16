@@ -36,7 +36,8 @@ export default function Pricing() {
   const plansLabel = useContent("pages.pricing.heading");
   const menuLabel = useContent("pages.pricing.menu_title");
   const bookLabel = useContent("pages.pricing.col_book");
-  const most = "mb-3 block h-3 text-[11px] font-medium uppercase leading-3 tracking-[0.14em] text-ink before:mr-2 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full before:bg-accent before:align-middle";
+  const most = "mb-3 flex h-3 items-center gap-2 text-[11px] font-medium uppercase leading-3 tracking-[0.14em] text-ink";
+  const dot = <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />;
   const th = "py-3 pr-6 text-left text-xs font-normal uppercase tracking-wider text-ink-soft";
   const rows: { label: string; cell: (p: Plan) => React.ReactNode }[] = [
     { label: useContent("pages.pricing.row_visits"), cell: (p) => <span className="tabular-nums">{p.visits}</span> },
@@ -60,7 +61,7 @@ export default function Pricing() {
               <td />
               {plans.map((p) => (
                 <th key={p.id} scope="col" data-record={`plans:${p.id}`} className={`rounded p-5 text-left align-top font-normal ${p.featured ? "bg-[var(--accent-soft)]" : tintOf(p.id)}`}>
-                  <span className={p.featured ? most : most.replace(/before:\S+/g, "").trim()}>{p.featured && <T k="pages.pricing.most" />}</span>
+                  <span className={most}>{p.featured && <>{dot}<T k="pages.pricing.most" /></>}</span>
                   <span className="block text-2xl leading-tight tracking-tight text-ink">{p.name}</span>
                   <span className="mt-1 block min-h-[2.5rem] text-xs leading-snug text-ink-soft">{p.tagline}</span>
                   <span className="mt-5 block text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{formatPrice(p.price)}</span>
@@ -83,7 +84,7 @@ export default function Pricing() {
       <div className="mt-8 flex flex-col gap-4 md:hidden">
         {plans.map((p) => (
           <article key={p.id} data-record={`plans:${p.id}`} className={`rounded p-5 ${p.featured ? "bg-[var(--accent-soft)]" : tintOf(p.id)}`}>
-            {p.featured && <T k="pages.pricing.most" as="span" className={most} />}
+            {p.featured && <span className={most}>{dot}<T k="pages.pricing.most" /></span>}
             <h2 className="text-2xl leading-tight tracking-tight text-ink">{p.name}</h2>
             <p className="mt-1 text-xs text-ink-soft">{p.tagline}</p>
             <p className="mt-4 text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{formatPrice(p.price)}</p>
