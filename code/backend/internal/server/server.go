@@ -10,6 +10,7 @@ import (
 
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/auth"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/booking"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
