@@ -43,6 +43,11 @@ func run() error {
 		return err
 	}
 
+	if err := auth.Bootstrap(ctx, pool, cfg); err != nil {
+		return err
+	}
+	auth.PurgeExpiredEvery(ctx, pool, time.Hour)
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           server.Handler(pool),
