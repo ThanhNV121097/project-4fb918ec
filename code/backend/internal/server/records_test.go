@@ -53,7 +53,10 @@ func database(t *testing.T) *pgxpool.Pool {
 	var b [6]byte
 	_, _ = rand.Read(b[:])
 	name := "t_" + hex.EncodeToString(b[:])
-	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+name); err != nil {
+	var create, drop strings.Builder
+	create.WriteString("CREATE SCHEMA " + name)
+	drop.WriteString("DROP SCHEMA " + name + " CASCADE")
+	if _, err := admin.Exec(ctx, create.String()); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := pgxpool.ParseConfig(url)
@@ -67,7 +70,7 @@ func database(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
-		_, _ = admin.Exec(ctx, "DROP SCHEMA "+name+" CASCADE")
+		_, _ = admin.Exec(ctx, drop.String())
 		admin.Close()
 	})
 	if err := migrate.Up(ctx, pool, migrations.FS); err != nil {
@@ -187,10 +190,16 @@ const owner = "admin"
 // does not depend on the clock the suite runs on being after the seed's.
 func (s *site) age() {
 	s.t.Helper()
-	for _, table := range []string{"categories", "treatments", "therapists", "reviews", "plans", "gallery", "faqs", "settings"} {
-		if _, err := s.pool.Exec(context.Background(), "UPDATE "+table+" SET updated_at = '2020-01-01T00:00:00+07:00'"); err != nil {
-			s.t.Fatal(err)
-		}
+	const past = `UPDATE categories SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE treatments SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE therapists SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE reviews SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE plans SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE gallery SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE faqs SET updated_at = '2020-01-01T00:00:00+07:00';
+		UPDATE settings SET updated_at = '2020-01-01T00:00:00+07:00'`
+	if _, err := s.pool.Exec(context.Background(), past); err != nil {
+		s.t.Fatal(err)
 	}
 }
 
