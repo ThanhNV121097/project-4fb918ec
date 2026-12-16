@@ -16,7 +16,7 @@ Two doors and one session. Customers create their own account and sign in so tha
 | Customer | Signed-in account holder (role `customer`) | Everything a guest may; stays signed in across reloads; sees only their own data; signs out. Refused at the management area |
 | Owner / admin | The spa's owner or an admin (role `admin`) | Signs in at the owner's door, opens the management area, signs out |
 
-The owner's account exists from the first start (AUTH-003); admins are further accounts with the role `admin`. There is no screen for creating admins: the brief gives "the owner and admins only" the management area, and no way to add one is drawn.
+The owner's account exists from the first start (AUTH-001); admins are further accounts with the role `admin`. There is no screen for creating admins: the brief gives "the owner and admins only" the management area, and no way to add one is drawn.
 
 ## 3. Scope
 
