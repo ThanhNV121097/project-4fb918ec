@@ -176,18 +176,15 @@ func (s *Store) Exists(ctx context.Context, c *Collection, id string) (bool, err
 // Delete removes one record. A record other records refer to is refused with
 // 409 naming the kind that still uses it; nothing is deleted.
 func (s *Store) Delete(ctx context.Context, c *Collection, id string) error {
-	if c.Name == "categories" {
-		var n int
-		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM therapists WHERE $1 = ANY (categories)`, id).Scan(&n); err != nil {
-			return err
-		}
-		if n > 0 {
-			return inUse("therapists")
-		}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
 	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
 	var b strings.Builder
 	b.WriteString("DELETE FROM " + c.Table + ` WHERE "id" = $1`)
-	tag, err := s.pool.Exec(ctx, b.String(), id)
+	tag, err := tx.Exec(ctx, b.String(), id)
 	if err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.Code == "23503" {
@@ -198,7 +195,18 @@ func (s *Store) Delete(ctx context.Context, c *Collection, id string) error {
 	if tag.RowsAffected() == 0 {
 		return apikit.NotFound()
 	}
-	return nil
+	// A therapist's list of kinds is text, not a foreign key: no constraint
+	// refuses a kind some therapist still gives, so it is looked for by hand.
+	if c.Name == "categories" {
+		var n int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM therapists WHERE $1 = ANY (categories)`, id).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return inUse("therapists")
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // referencing is the table of a foreign key named fk_<table>_<column>.
