@@ -6,6 +6,7 @@ import { businessNow, formatDate, formatPrice } from "../lib/format";
 import { addDays, isUpcoming, worksOn } from "../lib/booking";
 import { clock } from "../lib/clock";
 import { shortName, type Booking, type Therapist, type Treatment } from "../lib/spa";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import { useAdminNav } from "./admin-nav";
 
 /**
@@ -25,6 +26,15 @@ export default function AdminOverview() {
   const live = team.filter((p) => !p.status || p.status === "live");
   const working = live.length;
   const onToday = live.filter((p) => worksOn(p, now.day));
+  const nameOf = (id: string) => treatments.find((t) => t.id === id)?.name ?? id;
+  const booked = bookings.filter((b) => b.status !== "cancelled");
+  const most = treatments
+    .map((t) => ({ id: t.id, name: t.name, count: booked.filter((b) => b.treatment === t.id).length }))
+    .filter((m) => m.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const top = Math.max(1, ...most.map((m) => m.count));
+  const heads = [useContent("pages.admin.overview.col_when"), useContent("pages.admin.overview.col_guest"), useContent("pages.admin.overview.col_treatment"), useContent("pages.admin.overview.col_with")];
   return (
     <OverviewPage
       title={useContent("pages.admin.overview.title")}
@@ -50,14 +60,36 @@ export default function AdminOverview() {
       }, {
         title: useContent("pages.admin.overview.next"),
         content: (
-          <div className="flex flex-col gap-2 text-sm">
-            {coming.slice(0, 3).map((b) => (
-              <p key={b.id} className="break-words">
-                <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>{" — "}
-                <Link to="/admin/bookings" className="font-medium hover:underline">{b.customer}</Link>, {treatments.find((t) => t.id === b.treatment)?.name} <span className="text-ink-soft">({shortName(team.find((p) => p.id === b.therapist)?.name ?? "")})</span>
-              </p>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                {heads.map((h) => <TableHead key={h}>{h}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {coming.slice(0, 6).map((b) => (
+                <TableRow key={b.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(b.date, "medium")}, {clock(b.start)}</TableCell>
+                  <TableCell className="whitespace-normal break-words"><Link to="/admin/bookings" className="font-medium hover:underline">{b.customer}</Link></TableCell>
+                  <TableCell className="whitespace-normal break-words">{nameOf(b.treatment)}</TableCell>
+                  <TableCell className="whitespace-normal break-words text-ink-soft">{shortName(team.find((p) => p.id === b.therapist)?.name ?? "")}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ),
+      }, {
+        title: useContent("pages.admin.overview.most"),
+        content: (
+          <ol className="flex flex-col gap-3 text-sm">
+            {most.map((m) => (
+              <li key={m.id} className="grid grid-cols-[minmax(0,14rem)_1fr_auto] items-center gap-4">
+                <Link to={`/admin/treatments/${m.id}`} className="break-words font-medium hover:underline">{m.name}</Link>
+                <span className="h-2 rounded-full bg-line"><span className="block h-2 rounded-full bg-ink" style={{ width: `${Math.round((m.count / top) * 100)}%` }} /></span>
+                <span className="text-right tabular-nums text-ink-soft">{m.count}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         ),
       }]}
     />
