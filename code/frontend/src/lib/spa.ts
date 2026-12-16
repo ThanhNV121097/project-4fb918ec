@@ -13,6 +13,8 @@ export interface Treatment {
   minutes_long?: number;
   price_long?: number;
   popular?: boolean;
+  /** Which of the four pale tints its tile stands on, 1–4. */
+  tint?: number;
   status?: string;
   description?: string;
   steps?: string[];
