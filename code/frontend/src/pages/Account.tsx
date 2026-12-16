@@ -6,7 +6,7 @@ import { saveRecord, useCollection } from "../data";
 import { signOut, useSession } from "../lib/session";
 import { useDemo } from "../lib/demo";
 import { businessNow, formatDate, formatPrice } from "../lib/format";
-import { canCancel, isUpcoming, toMinutes } from "../lib/booking";
+import { canCancel, isUpcoming } from "../lib/booking";
 import { clock, dayParts } from "../lib/clock";
 import { shortName, type Booking, type Settings, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
@@ -51,8 +51,9 @@ export default function Account() {
       <header className="flex flex-col gap-6 border-b border-line pb-6 pt-10 md:flex-row md:items-end md:justify-between lg:pt-14">
         <div>
           <p className="text-sm text-ink-soft"><T k="pages.account.hello" /></p>
-          <SplitHeading k="pages.account.heading" as="h1" className="mt-2 text-[length:var(--size-h1)] leading-[1.02] text-ink" />
-          <p className="mt-2 text-[length:var(--size-h1)] leading-[1.02] text-ink-soft" data-testid="account-name">{first}.</p>
+          <h1 className="mt-2 max-w-[14ch] text-[length:var(--size-h1)] leading-[1.02] text-ink">
+            <SplitHeading k="pages.account.heading" as="span" /> <span className="text-ink-soft" data-testid="account-name">{first}.</span>
+          </h1>
         </div>
         <div className="flex flex-col gap-3 text-sm md:items-end">
           <p className="flex items-center gap-2 text-ink-soft"><Icon name="mail" size={16} />{session?.email ?? DEMO_GUEST}</p>
@@ -139,7 +140,7 @@ export default function Account() {
             <tbody>
               {past.map((b) => (
                 <tr key={b.id} data-record={`bookings:${b.id}`} className="border-b border-line align-top">
-                  <td className="py-3 pr-4 tabular-nums text-ink">{formatDate(b.date, "medium")}<span className="block text-xs text-ink-soft">{toMinutes(b.start) >= 0 ? clock(b.start) : ""}</span></td>
+                  <td className="py-3 pr-4 tabular-nums text-ink">{formatDate(b.date, "medium")}<span className="block text-xs text-ink-soft">{clock(b.start)}</span></td>
                   <td className="break-words py-3 pr-4 text-ink">{nameOf(b.treatment)}</td>
                   <td className="hidden py-3 pr-4 text-ink-soft md:table-cell">{whoOf(b.therapist)}</td>
                   <td className="py-3 pr-4"><span className="inline-flex items-center gap-1.5 text-ink"><Icon name={b.status === "completed" ? "check" : "close"} size={14} /><T k={`pages.account.status_${b.status ?? "completed"}`} /></span></td>
