@@ -97,9 +97,8 @@
       "cancel_hours": "hours before you start",
       "herbs": "What is in it",
       "image": "/images/home-detail.webp",
-      "line": "Long strokes, warm oil and pressure you set yourself. A good first hour with us.",
-      "steps": "The steps",
-      "title": "Start with this one."
+      "title": "Start with this one.",
+      "treatment": "herbal-compress-massage"
     },
     "facts": {
       "menu": "treatments",
