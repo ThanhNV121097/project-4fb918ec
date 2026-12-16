@@ -149,7 +149,7 @@ Behaviour:
 | AC-1 | At least two favourite treatments | The home page loads | The hero shows exactly two framed photographs, each with the treatment's name, kind of care and "From" price, each linking to `/treatments/<id>` |
 | AC-2 | The price of a hero treatment is changed to 700.000 ₫ in the management area | The home page reloads | The frame shows 700.000 ₫ |
 | AC-3 | No favourite treatment exists | The home page loads | No hero band and no "Most booked this season" section are drawn |
-| AC-13 | Exactly one bookable favourite treatment | The home page loads | The hero shows one framed photograph with that treatment's name, kind of care and "From" price, linking to its page; "Most booked this season" shows one card |
+| AC-3a | Exactly one bookable favourite treatment | The home page loads | The hero shows one framed photograph with that treatment's name, kind of care and "From" price, linking to its page; "Most booked this season" shows one card |
 | AC-4 | 6 therapist records, 12 bookable treatments, 5 reviews averaging 4.6 | The visitor reads the story section | The figures read 6, 12 and 5 "guest reviews, average 4.6" |
 | AC-5 | No review exists | The visitor reads the figures | The reviews figure is absent and the other two remain |
 | AC-6 | A treatment is a favourite and has a second picture | The visitor reads "Most booked this season" | Up to four such treatments appear as cards and "See every treatment" leads to `/treatments` |
