@@ -7,7 +7,7 @@ import { Motion } from "./motion";
 import RequireRole from "./components/RequireRole";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
-import { useSession } from "./lib/session";
+import { useSession, useSessionReady } from "./lib/session";
 import About from "./pages/About";
 import Account from "./pages/Account";
 import Book from "./pages/Book";
@@ -76,10 +76,13 @@ function Shell({ children }: { children?: ReactNode }) {
  */
 function OwnerOnly({ children }: { children: ReactNode }) {
   const session = useSession();
+  const ready = useSessionReady();
   // Fetched while the owner works, so signing out lands on a drawn sign-in, not a blank screen.
   useEffect(() => {
     void import("./pages/AdminSignIn");
   }, []);
+  // The server has not said yet who this is: a reload must not send the owner to the door.
+  if (!ready) return <AdminLoading />;
   if (!session) return <Navigate to="/admin/sign-in" replace />;
   return <RequireRole roles={["admin"]} fallback={<Shell><OwnerRefused /></Shell>}>{children}</RequireRole>;
 }
