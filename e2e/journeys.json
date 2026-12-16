@@ -18,6 +18,34 @@
         }
       ],
       "story": "Owner sign-in: admin session and guarded management area"
+    },
+    {
+      "name": "The public menu lists the seeded Signature Lotus Facial",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/treatments"
+        },
+        {
+          "action": "expect",
+          "text": "Signature Lotus Facial"
+        }
+      ],
+      "story": "Site data from the database"
+    },
+    {
+      "name": "The Contact page lists the questions before booking",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/contact"
+        },
+        {
+          "action": "expect",
+          "text": "Before you book"
+        }
+      ],
+      "story": "Site data from the database"
     }
   ]
 }
