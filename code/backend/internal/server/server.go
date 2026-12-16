@@ -4,20 +4,66 @@
 package server
 
 import (
+	"log"
 	"net/http"
+	"time"
 
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Option changes how Handler is built.
+type Option func(*options)
+
+type options struct {
+	auth principal.Authenticator
+}
+
+// WithAuthenticator says who the caller is. Without it nobody is signed in and
+// every write is refused with 401.
+func WithAuthenticator(a principal.Authenticator) Option {
+	return func(o *options) { o.auth = a }
+}
+
 // Handler is the whole API. Routes are written WITHOUT the /api prefix the
 // deployment puts in front of them: the proxy strips it.
-func Handler(pool *pgxpool.Pool) http.Handler {
+func Handler(pool *pgxpool.Pool, opts ...Option) http.Handler {
+	o := options{auth: principal.Anonymous}
+	for _, opt := range opts {
+		opt(&o)
+	}
 	mux := http.NewServeMux()
 	routes(mux, pool)
-	return apikit.RequestID(apikit.PathGuard(mux))
+	// The log sits inside the mux's caller so it reads the route pattern the mux sets.
+	return apikit.RequestID(apikit.PathGuard(principal.Middleware(o.auth)(accessLog(mux))))
 }
 
 func routes(mux *http.ServeMux, pool *pgxpool.Pool) {
 	mux.Handle("GET /healthz", apikit.Health(pool.Ping))
+	mountRecords(mux, pool)
+}
+
+type recorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *recorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+// accessLog writes one line per request: no query string, no body.
+func accessLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &recorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		log.Printf("request_id=%s method=%s route=%q status=%d duration_ms=%d user_role=%s",
+			w.Header().Get(apikit.RequestIDHeader), r.Method, r.Pattern, rec.status,
+			time.Since(start).Milliseconds(), principal.Label(principal.From(r.Context())))
+	})
 }
