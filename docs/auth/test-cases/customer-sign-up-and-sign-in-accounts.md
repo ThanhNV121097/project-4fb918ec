@@ -200,7 +200,7 @@ Check: fetch_url
 Traces: contract (§2.1 content type; POST /v1/auth/register errors)
 Check: fetch_url
 
-**Scenario**: Fourth registration from one address is not refused, the 21st is refused with 429 and creates nothing
+**Scenario**: The 21st registration from one address is refused with 429 and creates nothing
 **Given**: A client address `10.1.0.21` (sent as `X-Forwarded-For`) that has made no registration in the last hour.
 **When**: `POST /v1/auth/register` is sent 21 times from that address, each with a different unique email and a valid body. The 21st request uses the email `case-reg21-1@example.com`.
 **Then**: The first 20 answers are `201`. The 21st answer is `429` with `error.code` `RATE_LIMITED` and a `Retry-After` header in seconds. Sign-in with `case-reg21-1@example.com` from a different address (`X-Forwarded-For: 10.1.0.99`) answers `401` `INVALID_CREDENTIALS`, so no account was created by the 21st attempt.
