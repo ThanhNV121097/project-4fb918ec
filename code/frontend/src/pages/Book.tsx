@@ -222,7 +222,7 @@ export default function Book() {
               <label className="flex flex-col gap-2 text-sm"><T k="pages.book.name" className="text-ink-soft" />
                 <input id="guest-name" name="name" autoComplete="name" required maxLength={MAX_LENGTH.name} value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
               <label className="flex flex-col gap-2 text-sm"><T k="pages.book.phone" className="text-ink-soft" />
-                <input id="guest-phone" name="phone" type="tel" autoComplete="tel" required maxLength={MAX_LENGTH.phone ?? 30} value={phone} onChange={(e) => setPhone(e.target.value)} className={input} /></label>
+                <input id="guest-phone" name="phone" type="tel" autoComplete="tel" required maxLength={MAX_LENGTH.tel} value={phone} onChange={(e) => setPhone(e.target.value)} className={input} /></label>
               <label className="flex flex-col gap-2 text-sm"><T k="pages.book.note" className="text-ink-soft" />
                 <textarea id="guest-note" name="note" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={input} /></label>
             </div>
@@ -230,7 +230,7 @@ export default function Book() {
         </ol>
 
         <aside className="lg:sticky lg:top-6 lg:self-start" aria-label="Your booking">
-          <BookingSummary treatment={treatment} kind={kind} minutes={minutes || 60} therapist={assigned ? shortName(assigned.name) : picked ? shortName(picked.name) : treatment ? useAny() : undefined}
+          <BookingSummary treatment={treatment} kind={kind} minutes={minutes || 60} therapist={assigned ? shortName(assigned.name) : picked ? shortName(picked.name) : treatment ? <T k="pages.book.any" /> : undefined}
             date={date || undefined} start={start || undefined} price={treatment ? price : undefined}>
             {problem && <T k="pages.book.taken" as="p" className="mb-3 rounded bg-surface px-4 py-3 text-sm text-ink" />}
             {session ? (
@@ -249,10 +249,6 @@ export default function Book() {
       </div>
     </div>
   );
-}
-
-function useAny(): ReactNode {
-  return <T k="pages.book.any" />;
 }
 
 /** One choice of therapist: a tile with their initial, their name and what they do. */
