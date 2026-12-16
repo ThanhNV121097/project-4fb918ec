@@ -57,7 +57,7 @@ export default function Pricing() {
               <td />
               {plans.map((p) => (
                 <th key={p.id} scope="col" data-record={`plans:${p.id}`} className={`rounded p-5 text-left align-top font-normal ${p.featured ? "bg-[var(--accent-soft)]" : tintOf(p.id)}`}>
-                  {p.featured && <T k="pages.pricing.most" as="span" className="mb-3 block text-[11px] font-medium uppercase tracking-[0.14em] text-accent" />}
+                  <span className="mb-3 block h-3 text-[11px] font-medium uppercase leading-3 tracking-[0.14em] text-accent">{p.featured && <T k="pages.pricing.most" />}</span>
                   <span className="block text-2xl leading-tight tracking-tight text-ink">{p.name}</span>
                   <span className="mt-1 block min-h-[2.5rem] text-xs leading-snug text-ink-soft">{p.tagline}</span>
                   <span className="mt-5 block text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{formatPrice(p.price)}</span>
