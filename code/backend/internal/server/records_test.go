@@ -185,7 +185,10 @@ func TestEveryRecordOfTheDesignIsSeededAndBookingsIsEmpty(t *testing.T) {
 	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM bookings`).Scan(&bookings); err != nil || bookings != 0 {
 		t.Fatalf("bookings holds %d rows (%v), want none", bookings, err)
 	}
-	s.mustBe(s.call("GET", "/v1/bookings", owner, ""), 404)
+	s.mustBe(s.call("GET", "/v1/bookings", "", ""), 401)
+	if got := s.mustBe(s.call("GET", "/v1/bookings", owner, ""), 200).body["total"]; got != float64(0) {
+		t.Fatalf("the owner sees %v bookings, want none", got)
+	}
 
 	a := s.mustBe(s.call("GET", "/v1/treatments?limit=100", "", ""), 200)
 	ids := a.ids()
