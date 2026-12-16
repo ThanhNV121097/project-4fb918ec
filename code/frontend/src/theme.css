@@ -12,7 +12,10 @@
   --ground: #F7F7F7;
   --surface: #FFFFFF;
   --ink: #181818;
-  --ink-soft: #8A8A8A;
+  /* The template's #8A8A8A read 3.2:1 on its own ground; this is the same
+     grey taken down to 5.6:1 so a caption is readable on the page and on
+     every tint. */
+  --ink-soft: #636363;
   /* Lotus coral: the template's one warm red, moved a little towards the
      pink of the sen flower and darkened to 4.7:1 against white capitals. */
   --accent: #CF3E36;
@@ -113,7 +116,7 @@
   --on-photo: #FFFFFF;
   --photo-deep: #B9AFA6;
   --frame: rgba(255, 255, 255, 0.72);
-  --frame-fill: rgba(40, 32, 28, 0.28);
+  --frame-fill: rgba(30, 24, 20, 0.44);
   --frame-shadow: rgba(30, 24, 20, 0.9);
 }
 
