@@ -46,6 +46,185 @@
         }
       ],
       "story": "Site data from the database"
+    },
+    {
+      "name": "Register a new customer and land on the account page",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/register"
+        },
+        {
+          "action": "type",
+          "selector": "#reg-name",
+          "value": "Journey Customer"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-email",
+          "value": "journey-auth-reg-20261216@example.com"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-password",
+          "value": "correct horse"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=signin-submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "Coming up"
+        }
+      ],
+      "story": "Customer sign-up and sign-in: accounts"
+    },
+    {
+      "name": "Duplicate email is refused on the register form",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/register"
+        },
+        {
+          "action": "type",
+          "selector": "#reg-name",
+          "value": "Journey Duplicate"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-email",
+          "value": "linh@example.com"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-password",
+          "value": "correct horse"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=signin-submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1000
+        },
+        {
+          "action": "expect",
+          "text": "already in use"
+        }
+      ],
+      "story": "Customer sign-up and sign-in: accounts"
+    },
+    {
+      "name": "Wrong password shows the generic line and stays on sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-email",
+          "value": "linh@example.com"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-password",
+          "value": "wrong horse"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=signin-submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1000
+        },
+        {
+          "action": "expect",
+          "text": "Check your email address and password."
+        }
+      ],
+      "story": "Customer sign-up and sign-in: accounts"
+    },
+    {
+      "name": "Signed-in visitor sees the signed-in card on /register",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-email",
+          "value": "linh@example.com"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-password",
+          "value": "correct horse"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=signin-submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/register"
+        },
+        {
+          "action": "expect",
+          "text": "You are signed in as"
+        }
+      ],
+      "story": "Customer sign-up and sign-in: accounts"
+    },
+    {
+      "name": "Short password is refused on the register form",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/register"
+        },
+        {
+          "action": "type",
+          "selector": "#reg-name",
+          "value": "Journey Short"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-email",
+          "value": "journey-short-20261216@example.com"
+        },
+        {
+          "action": "type",
+          "selector": "#signin-password",
+          "value": "abcdefg"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=signin-submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1000
+        },
+        {
+          "action": "expect",
+          "text": "8 characters"
+        }
+      ],
+      "story": "Customer sign-up and sign-in: accounts"
     }
   ]
 }
