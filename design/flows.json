@@ -1,10 +1,16 @@
 [
   {
-    "name": "Open the first treatment from its frame on the hero",
+    "name": "Book the first hero treatment, from the home page to the confirmation",
+    "auth": true,
     "steps": [
       { "action": "open", "path": "/" },
       { "action": "click", "selector": "[data-testid='hero-signature-lotus-facial']" },
-      { "action": "expect", "selector": "[data-testid='product-name']", "text": "Signature Lotus Facial" }
+      { "action": "expect", "selector": "[data-testid='product-name']", "text": "Signature Lotus Facial" },
+      { "action": "click", "selector": "[data-testid='product-add']" },
+      { "action": "click", "selector": "[data-testid='first-free-time']" },
+      { "action": "type", "selector": "#guest-phone", "value": "0905 000 000" },
+      { "action": "click", "selector": "[data-testid='confirm-booking']" },
+      { "action": "expect", "selector": "[data-testid='booking-reference']" }
     ]
   },
   {
