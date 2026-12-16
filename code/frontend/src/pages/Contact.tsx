@@ -2,6 +2,7 @@ import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection } from "../data";
 import type { Faq } from "../lib/spa";
+import { Picture } from "../picture";
 import ContactForm from "../components/ContactForm";
 import { digits } from "../components/ContactDock";
 import Disclosure from "../components/Disclosure";
@@ -11,9 +12,10 @@ import PageHead from "../components/PageHead";
 import SocialIcon from "../components/SocialIcon";
 
 /**
- * HOW TO REACH US, BESIDE THE FORM: the number set large on a tile of its
- * own, the other ways under it, the map and the opening hours — then the form,
- * and the questions guests ask before they book, as a list that opens.
+ * HOW TO REACH US: the number set large on a tile of its own, the other ways
+ * under it and a photograph of the room beside it, so the first screen is
+ * ours and not a third party's map; then the map under its own heading, the
+ * form, and the questions guests ask before they book, as a list that opens.
  * Details are drawn only where the owner gave them.
  */
 export default function Contact() {
@@ -23,6 +25,7 @@ export default function Contact() {
   const email = useContent("contact.email");
   const address = useContent("contact.address");
   const hours = useContent("contact.hours");
+  const room = useContent("pages.contact.image");
   const faqs = useCollection<Faq>("faqs", { pageSize: 20 }).items;
   const row = "flex items-start gap-3 border-t border-[var(--line)] py-4 text-sm text-ink hover:text-accent";
   return (
@@ -44,8 +47,18 @@ export default function Contact() {
             {hours && <p className={row.replace("hover:text-accent", "")}><Icon name="hours" size={18} /><span><T k="pages.contact.hours" /> {hours}</span></p>}
           </div>
         </div>
-        <MapEmbed className="h-80 lg:h-full lg:min-h-[26rem]" loading="eager" />
+        {room && <Picture src={room} alt={useContent("pages.contact.image_alt")} width={1280} height={855} loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="h-72 w-full rounded object-cover lg:h-full lg:min-h-[26rem]" />}
       </section>
+
+      {address && (
+        <section className="mt-16 grid gap-8 lg:mt-24 lg:grid-cols-[26rem_1fr] lg:gap-16">
+          <div>
+            <T k="pages.contact.find_title" as="h2" className="max-w-[12ch] text-[length:var(--size-h2)] leading-[1.04] text-ink" />
+            <T k="pages.contact.find_line" as="p" className="mt-4 max-w-[34ch] text-sm leading-relaxed text-ink-soft" />
+          </div>
+          <MapEmbed className="h-80 lg:h-[26rem]" />
+        </section>
+      )}
 
       <section className="mt-16 grid gap-8 lg:mt-24 lg:grid-cols-[26rem_1fr] lg:gap-16">
         <div>
