@@ -9,7 +9,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-The design is finished and with the owner for approval. The site runs on mock data; the backend, if the shape has one, is built after approval.
+The design is approved and the foundation is written. Being built: 1 of 7 stories done.
 
 ## What it must do
 
@@ -70,7 +70,13 @@ Each story is built, reviewed, tested and merged on its own.
 
 | # | Story | Module | Priority | Status |
 |---|---|---|---|---|
-| 1 | The site as designed | site | P1 | planned |
+| 1 | The site as designed | site | P1 | done |
+| 2 | Site data from the database | data | P1 | planned |
+| 3 | Owner sign-in: admin session and guarded management area | auth | P1 | planned |
+| 4 | Customer sign-up and sign-in: accounts | auth | P1 | planned |
+| 5 | Make a booking: bookings, free times and confirmation | booking | P1 | planned |
+| 6 | Your account: your bookings and cancelling | booking | P1 | planned |
+| 7 | This week: the schedule from free times | booking | P1 | planned |
 
 ## Built with
 
@@ -85,14 +91,27 @@ Each story is built, reviewed, tested and merged on its own.
 | Path | What is there |
 |---|---|
 | `code/frontend/` | the site: `src/pages/` one file per page, `src/components/`, `src/data/` the records, `src/content.json` the words, `src/theme.css` the look |
+| `code/backend/` | the API and its migrations |
 | `design/` | the design's own documents: moodboard, design system, pages, journeys |
+| `docs/` | requirements, architecture, test cases |
 | `.github/workflows/` | CI, container build, image publishing |
+| `docker-compose.yml` | every service, for `docker compose up` |
+| `.env.example` | every key the services read, without values |
 
 ## Documents
 
 - [`design/moodboard.md`](design/moodboard.md) — the design's direction and its commitments
+- [`design/design-system.md`](design/design-system.md) — tokens, type, spacing and every component's states
 - [`design/pages.json`](design/pages.json) — every page of the site
 - [`design/flows.json`](design/flows.json) — the main journeys, followed in a browser on every design change
+- [`docs/brief-coverage.md`](docs/brief-coverage.md) — each line of the owner's brief and where the specification meets it
+- [`docs/architecture/overview.md`](docs/architecture/overview.md) — stack, structure, decisions, how to run
+- [`docs/architecture/erd.md`](docs/architecture/erd.md) — the database: every table and relation
+- [`docs/architecture/services.md`](docs/architecture/services.md) — the API contract: every endpoint, its errors and its auth
+- [`docs/auth/SRS.md`](docs/auth/SRS.md) — requirements for the `auth` module
+- [`docs/booking/SRS.md`](docs/booking/SRS.md) — requirements for the `booking` module
+- [`docs/data/SRS.md`](docs/data/SRS.md) — requirements for the `data` module
+- [`docs/site/SRS.md`](docs/site/SRS.md) — requirements for the `site` module
 
 ## Getting started
 
@@ -105,6 +124,20 @@ npm run dev        # hot reload
 npm run build && npm run start   # the built site, on $PORT
 ```
 
+Everything, as it is deployed (Docker):
+
+```bash
+cp .env.example .env   # then fill in the values
+docker compose up --build
+```
+
+The backend alone (Go 1.22 or later):
+
+```bash
+cd code/backend
+go build ./...
+```
+
 Keys and sign-ins (a payment gateway, the admin's login) are environment variables named in `.env.example`. They are never committed: the owner gives them in Agent Team.
 
 ## Checks
@@ -113,6 +146,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `ma
 
 ```bash
 cd code/frontend && npm run lint && npm test && npm run build
+cd code/backend && go vet ./... && go test ./...   # SQL tests read TEST_DATABASE_URL
 ```
 
 ## Changing the content
