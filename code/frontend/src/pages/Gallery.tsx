@@ -63,11 +63,11 @@ export default function Gallery() {
             const row = items.slice(at, at + n);
             at += n;
             return (
-              <div key={r} className="flex flex-col gap-2 md:h-[34rem] md:flex-row lg:h-[40rem]">
+              <div key={r} className={`flex flex-col gap-2 md:flex-row ${n === 3 ? "md:h-[26rem] lg:h-[30rem]" : "md:h-[34rem] lg:h-[40rem]"}`}>
                 {row.map((g, i) => (
                   <figure key={g.id} data-record={`gallery:${g.id}`} className={`relative min-w-0 ${widths[Math.min(i, widths.length - 1)]} md:h-full`}>
                     <Picture src={g.image} alt={g.caption ?? ""} width={1400} height={1000} className="aspect-[4/3] w-full object-cover md:aspect-auto md:h-full" />
-                    {g.caption && <figcaption className="mt-2 text-xs text-ink-soft md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:bg-linear-to-t md:from-[var(--frame-shadow)] md:to-transparent md:p-4 md:pt-12 md:text-[var(--on-photo)]">{g.caption}</figcaption>}
+                    {g.caption && <figcaption className="mt-2 line-clamp-3 text-[0.9375rem] leading-snug text-ink-soft md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:bg-linear-to-t md:from-[var(--frame-shadow)] md:to-transparent md:p-4 md:pt-12 md:text-[var(--on-photo)]">{g.caption}</figcaption>}
                   </figure>
                 ))}
               </div>
