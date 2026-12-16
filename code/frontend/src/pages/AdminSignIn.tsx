@@ -1,7 +1,7 @@
 import { useContent } from "../editable";
 import SignInPage from "../components/admin/SignInPage";
 
-/** The way into the shop's own side. */
+/** The owner's and the admins' door. Guests have their own, at /sign-in. */
 export default function AdminSignIn() {
   return (
     <SignInPage
@@ -9,6 +9,7 @@ export default function AdminSignIn() {
       description={useContent("pages.admin.signin.description")}
       note={useContent("pages.admin.signin.note")}
       brand={useContent("site.name")}
+      roles={[["admin", useContent("pages.admin.signin.role")]]}
       to="/admin"
     />
   );
