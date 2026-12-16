@@ -239,6 +239,8 @@
         "title": "Gallery"
       },
       "loading": "Opening the owner's side",
+      "loading_line": "Today's bookings, the treatments and the team are on their way.",
+      "loading_value": "–",
       "nav": {
         "bookings": "Bookings",
         "categories": "Kinds of care",
