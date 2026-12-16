@@ -255,7 +255,8 @@ Behaviour:
 | AC-8 | A signed-in visitor | `/sign-in` is opened | "You are signed in as <email>" with "Continue" and "Sign out" shows; "Sign out" ends the session |
 | AC-9 | The link "Create one" on `/sign-in?next=/book` | It is pressed | `/register?next=%2Fbook` opens |
 | AC-10 | A customer is signed in | The page is reloaded | The customer is still signed in |
-| AC-11 | The form | The email is empty or malformed | The browser's field message shows and the generic line shows (the form's one error) |
+| AC-11 | The form | The email is empty, or is typed without an `@` (for example `abc`) | The browser's own field message shows, the submit is blocked and nothing is sent; the generic line does not show |
+| AC-12 | The form | The email holds only spaces (blank after trimming) and the form is submitted | Nothing is signed in and the form's one generic line "Check your email address and password." shows |
 
 **Failure, boundary and permission behaviour**
 
