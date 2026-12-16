@@ -34,8 +34,11 @@ export default function FitWord({ k, className = "" }: { k: string; className?: 
     seen.observe(el);
     seen.observe(word);
     void document.fonts?.ready.then(fit);
+    // ready can resolve before Inter is even requested; loadingdone fires when it lands.
+    document.fonts?.addEventListener?.("loadingdone", fit);
     return () => {
       seen.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", fit);
     };
   }, [text]);
   return (
