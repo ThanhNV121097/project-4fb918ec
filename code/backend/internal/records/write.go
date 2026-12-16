@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -32,7 +33,7 @@ var weekdaySet = map[string]bool{"mon": true, "tue": true, "wed": true, "thu": t
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
-// Foldfrom and FoldTo are the letters fold_text (migration 1) maps; the slug
+// foldFrom and foldTo are the letters fold_text (migration 1) maps; the slug
 // of a new record's id folds with the same two.
 const (
 	foldFrom = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
@@ -141,7 +142,7 @@ func (f Field) judge(raw any, create bool) (value any, keep bool, d *apikit.Deta
 		}
 		s = strings.TrimSpace(s)
 		if f.Max > 0 && utf8.RuneCountInString(s) > f.Max {
-			return fail("TOO_LONG", label(f.Key)+" is longer than "+itoa(f.Max)+" characters.")
+			return fail("TOO_LONG", label(f.Key)+" is longer than "+strconv.Itoa(f.Max)+" characters.")
 		}
 		if len(f.Options) > 0 && !has(f.Options, s) {
 			return fail("NOT_ONE_OF", label(f.Key)+" must be one of: "+strings.Join(f.Options, ", ")+".")
@@ -162,7 +163,7 @@ func (f Field) judge(raw any, create bool) (value any, keep bool, d *apikit.Deta
 			return fail("NOT_ONE_OF", label(f.Key)+" is not one of the lengths offered.")
 		}
 		if f.HasRange && (n < f.Lo || n > f.Hi) {
-			return fail("OUT_OF_RANGE", label(f.Key)+" must be between "+itoa(int(f.Lo))+" and "+itoa(int(f.Hi))+".")
+			return fail("OUT_OF_RANGE", label(f.Key)+" must be between "+strconv.FormatInt(f.Lo, 10)+" and "+strconv.FormatInt(f.Hi, 10)+".")
 		}
 		return n, true, nil
 	case Bool:
@@ -439,7 +440,7 @@ func (s *Store) Create(ctx context.Context, c *Collection, in map[string]any) (R
 		}
 		args = append(args, storedValue(f, v))
 		cols = append(cols, col(f))
-		marks = append(marks, param(f, "$"+itoa(len(args))))
+		marks = append(marks, param(f, "$"+strconv.Itoa(len(args))))
 	}
 	var b strings.Builder
 	b.WriteString("INSERT INTO " + c.Table + " (" + strings.Join(cols, ", ") + ") VALUES (" + strings.Join(marks, ", ") + ") RETURNING " + c.selectList())
@@ -497,7 +498,7 @@ func (s *Store) Update(ctx context.Context, c *Collection, id string, in map[str
 			continue
 		}
 		args = append(args, storedValue(f, v))
-		sets = append(sets, col(f)+" = "+param(f, "$"+itoa(len(args))))
+		sets = append(sets, col(f)+" = "+param(f, "$"+strconv.Itoa(len(args))))
 	}
 	sets = append(sets, `"updated_at" = now()`)
 	var b strings.Builder
@@ -540,7 +541,7 @@ func slug(from string, suffix bool) string {
 			return -1
 		}
 		if i := strings.IndexRune(foldFrom, r); i >= 0 {
-			return rune(foldTo[strings.Count(foldFrom[:i], "")-1])
+			return rune(foldTo[utf8.RuneCountInString(foldFrom[:i])])
 		}
 		return r
 	}, strings.ToLower(from))
