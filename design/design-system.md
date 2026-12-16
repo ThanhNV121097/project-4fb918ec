@@ -301,7 +301,7 @@ Checked against `references/ai-defaults.md`: no purple/indigo, no decorative gra
 | `--product-ground-ink` on `--product-ground` | 3.0:1 for a caption | Only appears while a picture is missing | Darken the token |
 | Hover-only effects | The second picture and the 1.05 zoom show on hover only | Decoration; the information is also in the card | None |
 | TherapistCard | Initial in place of a photograph | No photographs exist yet | Replace when supplied |
-| ContactForm | The tests and the ContactForm file say the failure line uses ink, not `--danger` | Approved as drawn | Consider `--danger` |
+| ContactForm | The failed-send message is drawn in `--ink`, not `--danger` | Approved as drawn | Consider `--danger` |
 | Dashboard scope | Uses blue `#2563EB`, a palette that is not the brand | Deliberate: the management area is a tool with one fixed look | None |
 
 ## 5. Change log
