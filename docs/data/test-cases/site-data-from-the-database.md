@@ -446,6 +446,14 @@ Check: interact_page
 Traces: SC-43 (DATA-009 AC-7, AC-8)
 Check: interact_page
 
+**Scenario**: `src/data/` holds only `schema.json` and the API module
+**Given**: the repository on this story's branch after the front end is built
+**When**: the directory `code/frontend/src/data/` is listed and each file's exports are compared with the imports the pages already use
+**Then**: the directory holds `schema.json` and `index.ts` only; `index.ts` exports `useCollection`, `useRecord`, `saveRecord`, `deleteRecord`, `uploadPicture` and `schema`, with the return shapes unchanged
+Traces: SC-40 (DATA-008 AC-6, AC-7)
+Check: manual
+Why manual: listing a repository directory is not an instrument in the listed set. `run_tests` on the frontend can cover the exports once a test reads them; until then this case is UNVERIFIED.
+
 ## Not checked here
 
 Each line names the criterion, why no listed instrument can answer it here, and the story that owns the rest.
