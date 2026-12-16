@@ -30,6 +30,7 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	var b [6]byte
 	_, _ = rand.Read(b[:])
 	schema := "t_" + hex.EncodeToString(b[:])
+	//nolint:gosec // schema is "t_" plus hex from crypto/rand, never input
 	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
 		admin.Close()
 		t.Fatal(err)
@@ -47,6 +48,7 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
+		//nolint:gosec // the same generated name
 		_, _ = admin.Exec(ctx, `DROP SCHEMA `+schema+` CASCADE`)
 		admin.Close()
 	})
