@@ -29,6 +29,8 @@ export function flag(name: string): boolean {
   }
 }
 
+export const longData = () => flag("agentteam:long-data");
+
 /** The long-data pass's filler (stretched, below). */
 export const LONG_WORD = "Supercalifragilisticexpialidocious";
 const LONG_TAIL = ` ${LONG_WORD} with a far longer name than this place was drawn for, and more words after it`;
