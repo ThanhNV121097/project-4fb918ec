@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { T, useContent, useList } from "../editable";
 import { SignInForm } from "../components/admin/SignInPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
@@ -14,6 +15,10 @@ const MARKS: IconName[] = ["bookings", "tag", "people"];
  */
 export default function AdminSignIn() {
   const lines = useList<string>("pages.admin.signin.lines");
+  // The next screen is the overview: fetch its file while the owner types.
+  useEffect(() => {
+    void import("./AdminOverview");
+  }, []);
   return (
     <div className="grid min-h-svh bg-ground font-body text-ink lg:grid-cols-[1.1fr_1fr]">
       <div className="relative flex min-h-[22rem] items-end overflow-hidden p-6 md:p-10 lg:min-h-svh">
