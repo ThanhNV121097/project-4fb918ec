@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
-  fetchMe, keepUser, postSignIn, postSignOut, type AuthUser, type Door,
-} from "./mock/owner-sign-in-admin-session-and-guarded-management";
+  fetchMe, postSignIn, postSignOut, type AuthUser, type Door,
+} from "./owner-sign-in-admin-session-and-guarded-management";
 
 /**
  * Who is signed in, as the server says. The one place the site reads it:
@@ -12,15 +12,15 @@ import {
  *                         in, so a guarded area waits instead of sending a
  *                         signed-in owner to the door on a reload.
  *   signInWithPassword()  the sign-in forms' call: resolves to what happened.
- *   signIn(email, name?, role?)  the customer pages' demo sign-in, kept until
- *                         the customer accounts story gives them the real one.
+ *   signIn(email, name?, role?)  takes a user the server has just confirmed
+ *                         (the customer pages call it after registering) as
+ *                         the visitor, in memory only.
  *   signOut()             ends the session.
  *   useRole(), allowed()  the role the visitor acts as, and whether it may
  *                         enter an area.
  *
- * Nothing is kept here in browser storage: the mock module behind these
- * calls stands in for the server, and its replacement is a cookie the page
- * cannot read.
+ * Nothing is kept here in browser storage: the session is a cookie the page
+ * cannot read, and /v1/auth/me says who it belongs to.
  */
 
 export interface Session {
@@ -84,12 +84,11 @@ export async function signInWithPassword(email: string, password: string, door: 
   }
 }
 
-/** The customer pages' demo sign-in. Replaced by their story. */
+/** Takes a user the server has just confirmed as the visitor; nothing is stored. */
 export function signIn(email: string, name?: string, role?: string): void {
   const address = email.trim();
   if (!address) return;
   const user: AuthUser = { email: address, name: name?.trim() || address.split("@")[0], phone: "", role: role?.trim().toLowerCase() ?? "" };
-  keepUser(user);
   set(toSession(user));
 }
 
