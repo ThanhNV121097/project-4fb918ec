@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/auth"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/config"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/server"
@@ -42,6 +43,11 @@ func run() error {
 	if err := migrate.Up(ctx, pool, migrations.FS); err != nil {
 		return err
 	}
+
+	if err := auth.Bootstrap(ctx, pool, cfg); err != nil {
+		return err
+	}
+	auth.PurgeExpiredEvery(ctx, pool, time.Hour)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

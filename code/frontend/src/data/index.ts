@@ -1,24 +1,28 @@
 /**
- * The site's records — products, categories, a menu, branches, the team —
- * one JSON file per kind in this folder, described in schema.json. Words
- * that are not records stay in content.json.
+ * The site's records — treatments, kinds of care, therapists, plans, reviews,
+ * the gallery, questions, the booking rules, bookings — read from and written
+ * to the API, described in schema.json. Words that are not records stay in
+ * content.json.
  *
- * Components read records ONLY through these hooks, never by importing a
- * JSON file: in the design they read the files here; once the site has a
- * backend, this one module is rewritten to call its API — base
- * import.meta.env.VITE_API_URL ?? "/api";
- * GET <base>/v1/<name>?page=&limit=&sort=&q=&<field>=<value> → { items, total, page, limit }
- *   — <field>=a,b is "any of"; <field>_from / <field>_to is a range; sort is
- *   "price" or "-created_at". A CMS list is a page of a table, so the backend
- *   answers a page, not a window: `total` is every match;
- * GET <base>/v1/<name>/<id> → the record — and the JSON files are deleted. The
- * components, their paging and their loading states stay exactly as they are,
- * and so does useCollection's return: `items` (the pages loaded) and `total`
- * (every match, for "24 products").
+ * Components read records ONLY through these hooks and change them ONLY
+ * through saveRecord / deleteRecord / uploadPicture, so the site, the
+ * management area and the database show the same record. The requests
+ * themselves are src/lib/site-data-from-the-database.ts:
+ *
+ *   GET  <base>/v1/<name>?page=&limit=&sort=&q=&search=&<field>=<value>
+ *        → { items, total, page, limit } — <field>=a&<field>=b is "any of",
+ *        <field>_from / <field>_to a range, q the search with accents and
+ *        case ignored. `total` is every match, never the page.
+ *   GET  <base>/v1/<name>/<id>      → the record
+ *   POST / PUT / DELETE the same    → a write, with the session cookie
+ *   POST <base>/v1/uploads          → { url }
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import schemaFile from "./schema.json";
 import { track } from "../lib/first-data";
+import { ApiError, flag, getJson, longData, parameters, send, stretched } from "../lib/site-data-from-the-database";
+
+export { LONG_WORD, stretched } from "../lib/site-data-from-the-database";
 
 /** Where a record came from: the owner's own data, a page on the web, or an assumption. */
 export type Source = "owner" | "assumed" | `web:${string}`;
@@ -68,145 +72,17 @@ export interface Collection {
 
 export const schema = schemaFile as { collections: Record<string, Collection> };
 
-/** The long-data pass's filler (stretched, below). Declared before the
- *  store is built: read before its line, a const is a ReferenceError, and
- *  the site would fail to start in the one mode meant to test it. */
-export const LONG_WORD = "Supercalifragilisticexpialidocious";
-const LONG_TAIL = ` ${LONG_WORD} with a far longer name than this place was drawn for, and more words after it`;
-
-const files = import.meta.glob<{ default: Row[] }>(["./*.json", "!./schema.json"], { eager: true });
-
-let store: Record<string, Row[]> = {};
-for (const [path, mod] of Object.entries(files)) {
-  store[path.slice(2, -5)] = mod.default;
-}
-if (longData()) store = stretched(store);
-
-/**
- * THE WALK'S LONG-DATA PASS (apprun/uiwalk_checks_long.go). The design's
- * records are the examples it was drawn around; the owner's are not. With
- * `agentteam:long-data` in localStorage every text a record shows is made as
- * long as its field allows, with one word too long for any line, so the walk
- * can see what a long name does to a card, a table and a page.
- */
-
-function longData(): boolean {
-  try {
-    return typeof localStorage !== "undefined" && localStorage.getItem("agentteam:long-data") === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function stretched(all: Record<string, Row[]>): Record<string, Row[]> {
-  const out: Record<string, Row[]> = {};
-  for (const [name, rows] of Object.entries(all)) {
-    const fields = (schema.collections[name]?.fields ?? []).filter((f) =>
-      (f.type === "text" || f.type === "longtext") && !f.hidden && !f.options && !f.key.startsWith("_") &&
-      !f.key.endsWith("_at") && f.key !== "id");
-    out[name] = rows.map((row) => {
-      const next: Row = { ...row };
-      for (const f of fields) {
-        const v = row[f.key];
-        if (typeof v !== "string" || !v.trim() || /^(\/|https?:|#|var\()/.test(v)) continue;
-        const limit = Math.min(f.max ?? (f.type === "longtext" ? 600 : 200), f.type === "longtext" ? 600 : 200);
-        let long = v + LONG_TAIL;
-        while (long.length < limit) long += LONG_TAIL;
-        next[f.key] = long.slice(0, limit);
-      }
-      return next;
-    });
-  }
-  return out;
-}
-
-const listeners = new Set<() => void>();
-
-/**
- * THE WALK'S SLOW-DATA PASS (apprun/uiwalk_checks_shift.go). In the design the
- * records are here the moment the page is; on the published site they come
- * from the API a second later, and whatever the page drew in the meantime is
- * moved when they land — the footer, a band under an empty grid, the hero
- * under a strip that appears above it. With `agentteam:slow-data` in
- * localStorage every hook answers as the API will at first — nothing, and
- * loading — for SLOW_DATA_MS, so the walk can measure how far the page moves.
- */
-export const SLOW_DATA_MS = 1200;
-
-function slowData(): boolean {
-  try {
-    return typeof localStorage !== "undefined" && localStorage.getItem("agentteam:slow-data") === "1";
-  } catch {
-    return false;
-  }
-}
-
-let arrived = !slowData();
-if (!arrived) {
-  // A request like the API's, so the first load waits for it as it would
-  // for the real one (src/lib/first-data.ts).
-  void track(new Promise<void>((resolve) => window.setTimeout(() => {
-    arrived = true;
-    listeners.forEach((l) => l());
-    resolve();
-  }, SLOW_DATA_MS)));
-}
-
-/** The Studio's unsaved edits, shown live in its frame. */
-export function setCollection(name: string, rows: Row[]) {
-  store = { ...store, [name]: rows };
-  listeners.forEach((l) => l());
-}
-
-export function collections(): Record<string, Row[]> {
-  return store;
-}
-
 /*
- * WRITES: the one way the management area changes a record or keeps a file.
- *
- * Web, admin and database stay one because every page reads through the
- * hooks below and every save goes through these three, all in this module.
- * In the design they write the in-memory store (a reload brings the JSON
- * back). The story "Site data from the database" rewrites them with the
- * hooks: POST /v1/<name> to add, PUT /v1/<name>/<id> to change, DELETE
- * /v1/<name>/<id>, and POST /v1/uploads for a picture, which answers the URL
- * the record stores. After a write every hook reading that collection
- * fetches again, so the site, the admin list and the database agree at once.
+ * What every hook watches: a counter that moves when a record lands in the
+ * cache, a write finishes or the slow-data wait ends. Subscribers re-render
+ * and read what they need from the module.
  */
+const listeners = new Set<() => void>();
+let stamp = 0;
 
-let made = 0;
-
-/** A new record's id: a counter as well as the time, so two in one millisecond differ. */
-export function newId(collection: string): string {
-  made += 1;
-  return `${collection}-${Date.now().toString(36)}-${made}`;
-}
-
-/** Adds or replaces a record, stamping updated_at (and created_at on a new one). */
-export async function saveRecord(name: string, row: Row): Promise<Row> {
-  const rows = store[name] ?? [];
-  const now = new Date().toISOString();
-  const saved: Row = row.id
-    ? { ...row, updated_at: now }
-    : { ...row, id: newId(name), created_at: now, updated_at: now };
-  const at = rows.findIndex((r) => r.id === saved.id);
-  setCollection(name, at >= 0 ? rows.map((r, i) => (i === at ? { ...r, ...saved } : r)) : [...rows, saved]);
-  return saved;
-}
-
-export async function deleteRecord(name: string, id: string): Promise<void> {
-  setCollection(name, (store[name] ?? []).filter((r) => r.id !== id));
-}
-
-/** Keeps a picture and answers the URL a record stores for it. */
-export async function uploadPicture(file: File): Promise<string> {
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("the picture could not be read"));
-    reader.readAsDataURL(file);
-  });
+function notify() {
+  stamp += 1;
+  listeners.forEach((l) => l());
 }
 
 function subscribe(l: () => void) {
@@ -216,10 +92,142 @@ function subscribe(l: () => void) {
   };
 }
 
-function useRows(name: string): Row[] {
-  return useSyncExternalStore(subscribe, () => (arrived ? store[name] ?? EMPTY : EMPTY));
+const snapshot = () => stamp;
+
+/**
+ * THE WALK'S SLOW-DATA PASS (apprun/uiwalk_checks_shift.go). On the published
+ * site the records come from the API a second after the page is drawn, and
+ * whatever the page drew in the meantime is moved when they land. With
+ * `agentteam:slow-data` in localStorage every hook answers as the API will at
+ * first — nothing, and loading — for SLOW_DATA_MS, so the walk can measure how
+ * far the page moves.
+ */
+export const SLOW_DATA_MS = 1200;
+
+let arrived = !flag("agentteam:slow-data");
+if (!arrived) {
+  // A request like the API's, so the first load waits for it as it would
+  // for the real one (src/lib/first-data.ts).
+  void track(new Promise<void>((resolve) => window.setTimeout(() => {
+    arrived = true;
+    notify();
+    resolve();
+  }, SLOW_DATA_MS)));
 }
+
+/* ------------------------------------------------------------------ cache */
+
 const EMPTY: Row[] = [];
+/** What the API has answered, by collection: how a record's id becomes its name. */
+const cache = new Map<string, Row[]>();
+/** How many writes a collection has seen: a hook asks again when it moves. */
+const versions = new Map<string, number>();
+/** The write-version at which the whole collection was last asked for. */
+const askedAt = new Map<string, number>();
+const asking = new Set<string>();
+
+const versionOf = (name: string) => versions.get(name) ?? 0;
+
+function remember(name: string, rows: Row[]) {
+  const byId = new Map((cache.get(name) ?? []).map((r) => [r.id, r]));
+  for (const r of rows) byId.set(r.id, r);
+  cache.set(name, [...byId.values()]);
+  notify();
+}
+
+/** A write finished: every hook reading the collection asks again. */
+function changed(name: string) {
+  versions.set(name, versionOf(name) + 1);
+  notify();
+}
+
+/** The Studio's unsaved edits and the unit tests: replaces what is cached. */
+export function setCollection(name: string, rows: Row[]) {
+  cache.set(name, rows);
+  askedAt.set(name, versionOf(name));
+  notify();
+}
+
+/**
+ * Reading a collection's key asks the API for it once per write, silently:
+ * the management area's nameIn() and fieldsOf() read this synchronously and a
+ * category's id must become its name without a component asking for it.
+ * Only the collections the schema describes are ever asked for.
+ */
+function ensure(name: string) {
+  if (!arrived || !(name in schema.collections) || asking.has(name) || askedAt.get(name) === versionOf(name)) return;
+  askedAt.set(name, versionOf(name));
+  asking.add(name);
+  void getJson(`${name}?limit=100`)
+    .then((res) => {
+      const items = (res.body as { items?: Row[] } | null)?.items;
+      if (res.status >= 200 && res.status < 300 && Array.isArray(items)) cache.set(name, items);
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      asking.delete(name);
+      notify();
+    });
+}
+
+/** Every collection's records the API has answered, readable without a hook. */
+export function collections(): Record<string, Row[]> {
+  const out: Record<string, Row[]> = {};
+  for (const name of new Set([...Object.keys(schema.collections), ...cache.keys()])) {
+    Object.defineProperty(out, name, {
+      enumerable: true,
+      get: () => {
+        ensure(name);
+        return cache.get(name) ?? EMPTY;
+      },
+    });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ writes */
+
+/*
+ * THE ONE WAY the management area changes a record or keeps a file: the web,
+ * the admin and the database stay one because every page reads through the
+ * hooks below and every save goes through these three. After a write every
+ * hook reading that collection asks again.
+ */
+
+let made = 0;
+
+/** A temporary key for a record that has no id yet; the server makes the real one. */
+export function newId(collection: string): string {
+  made += 1;
+  return `${collection}-${Date.now().toString(36)}-${made}`;
+}
+
+/** Adds a record (no id) or changes one (its id). Answers the record as stored. */
+export async function saveRecord(name: string, row: Row): Promise<Row> {
+  const { id, ...rest } = row;
+  const saved = id
+    ? await send<Row>("PUT", `${name}/${encodeURIComponent(id)}`, row)
+    : await send<Row>("POST", name, rest);
+  remember(name, [saved]);
+  changed(name);
+  return saved;
+}
+
+export async function deleteRecord(name: string, id: string): Promise<void> {
+  await send<void>("DELETE", `${name}/${encodeURIComponent(id)}`);
+  cache.set(name, (cache.get(name) ?? []).filter((r) => r.id !== id));
+  changed(name);
+}
+
+/** Keeps a picture and answers the URL a record stores for it. */
+export async function uploadPicture(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const saved = await send<{ url: string }>("POST", "uploads", undefined, form);
+  return saved.url;
+}
+
+/* ------------------------------------------------------------------ reading */
 
 /**
  * One condition on a field. A plain value is an exact match; a list is "any
@@ -255,72 +263,35 @@ export interface Query {
   pageSize?: number;
 }
 
-/** Lowercased and stripped of accents, so "Cửa Lò" is found by "cua lo". */
-function fold(v: unknown): string {
-  return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+interface Page {
+  items: Row[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
-function empty(v: Filter | undefined): boolean {
-  if (v === undefined || v === null || v === "") return true;
-  if (Array.isArray(v)) return v.length === 0;
-  if (typeof v === "object") {
-    const r = v as { from?: string | number; to?: string | number };
-    return !set(r.from) && !set(r.to);
-  }
-  return false;
+async function fetchPage(name: string, query: Query, page: number, size: number, signal?: AbortSignal): Promise<Page> {
+  const res = await getJson(`${name}?${parameters(query, page, size)}`, signal);
+  if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, res.body);
+  const body = (res.body ?? {}) as Partial<Page>;
+  let items = Array.isArray(body.items) ? body.items : [];
+  if (longData()) items = stretched({ [name]: items })[name];
+  remember(name, items);
+  return { items, total: body.total ?? items.length, page: body.page ?? page, limit: body.limit ?? size };
 }
 
-/**
- * value against one end of a range: negative below, positive above. Two
- * numbers compare as numbers; anything else as text, which is why a date is
- * kept as ISO — "2026-01-09" < "2026-02-01" is true read either way.
- */
-function compare(value: unknown, edge: string | number): number {
-  const x = Number(value);
-  const y = Number(edge);
-  if (!Number.isNaN(x) && !Number.isNaN(y) && edge !== "") return x - y;
-  return String(value ?? "").localeCompare(String(edge));
+function asError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e));
 }
 
-function set(edge: string | number | undefined): boolean {
-  return edge !== undefined && edge !== "";
-}
-
-function inRange(value: unknown, r: { from?: string | number; to?: string | number }): boolean {
-  if (set(r.from) && compare(value, r.from as string | number) < 0) return false;
-  if (set(r.to) && compare(value, r.to as string | number) > 0) return false;
-  return true;
-}
-
-function matches(row: Row, query: Query): boolean {
-  const where = query.where ?? {};
-  const ok = Object.entries(where).every(([k, v]) => {
-    if (empty(v)) return true;
-    const value = row[k];
-    if (Array.isArray(v)) return v.some((one) => one === value || fold(one) === fold(value));
-    if (typeof v === "object") return inRange(value, v as { from?: string | number; to?: string | number });
-    return value === v || fold(v) === fold(value);
-  });
-  if (!ok) return false;
-  const q = fold(query.q).trim();
-  if (!q) return true;
-  const fields = query.search ?? Object.keys(row).filter((k) => !k.startsWith("_") && typeof row[k] === "string");
-  return fields.some((f) => fold(row[f]).includes(q));
-}
-
-/** Rows in `sort` order: "price" ascending, "-price" descending. */
-function sorted<T extends { id: string }>(rows: T[], sort?: string): T[] {
-  const key = (sort ?? "").trim();
-  if (!key) return rows;
-  const desc = key.startsWith("-");
-  const field = desc ? key.slice(1) : key;
-  const out = [...rows].sort((a, b) => {
-    const x = (a as unknown as Row)[field];
-    const y = (b as unknown as Row)[field];
-    if (typeof x === "number" && typeof y === "number") return x - y;
-    return String(x ?? "").localeCompare(String(y ?? ""), undefined, { numeric: true });
-  });
-  return desc ? out.reverse() : out;
+interface Loaded {
+  key: string;
+  items: Row[];
+  total: number;
+  limit: number;
+  page: number;
+  loading: boolean;
+  error: Error | null;
 }
 
 /**
@@ -331,52 +302,152 @@ function sorted<T extends { id: string }>(rows: T[], sort?: string): T[] {
  * - `items` — the page asked for, or the records loaded so far;
  * - `total` — how many records match in all, loaded or not. A count the
  *   visitor reads ("24 products", "1–20 of 137") is `total`, never
- *   `items.length`, which is only the page. Once the site has a backend,
- *   `total` is the API's `total`;
- * - `pages` — how many pages of `pageSize` those matches make;
+ *   `items.length`, which is only the page;
+ * - `pages` — how many pages those matches make;
  * - `page` — the page `items` holds, clamped into range: a filter narrowed
  *   while standing on page 7 shows the last page, not an empty table.
  *
  * Pass `page` for a dashboard list — a table's footer is "1–20 of 137" with
  * numbers to click — and leave it out for a catalogue, where `loadMore()`
- * appends the next page to the ones already shown.
+ * appends the next page to the ones already shown. Filters, search and order
+ * are asked of the server with every page: nothing is filtered in the browser.
  */
 // T is the record's shape as the page reads it. Any shape with an id will do —
 // an interface included: `T extends Row` asked for Row's index signature,
 // which no interface has, and a design turn spent 24 builds on the error.
 export function useCollection<T extends { id: string } = Row>(name: string, query: Query = {}) {
-  const rows = useRows(name);
-  const pageSize = query.pageSize ?? 12;
-  const key = JSON.stringify([query.where ?? {}, query.q ?? "", query.search ?? null, query.sort ?? ""]);
-  const [pages, setPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+  useSyncExternalStore(subscribe, snapshot);
+  const ready = arrived;
+  const version = versionOf(name);
+  const size = Math.min(Math.max(1, Math.floor(query.pageSize ?? 12)), 100);
+  const table = query.page !== undefined;
+  const wanted = table ? Math.max(1, Math.floor(query.page ?? 1)) : 1;
+  const key = JSON.stringify([name, query.where ?? {}, query.q ?? "", query.search ?? null, query.sort ?? "", size]);
+
+  const latest = useRef(query);
+  const held = useRef({ key, pages: 1 });
+  const busy = useRef(false);
+  const [state, setState] = useState<Loaded>({ key, items: [], total: 0, limit: size, page: wanted, loading: true, error: null });
+
   useEffect(() => {
-    setPages(1);
-  }, [name, key]);
+    latest.current = query;
+  });
+
   useEffect(() => {
-    // Async on purpose, as the API will be: components handle loading now.
-    setLoading(true);
-    const t = window.setTimeout(() => setLoading(false), 0);
-    return () => {
-      window.clearTimeout(t);
-    };
-  }, [name, key, pages, query.page]);
-  const all = sorted(rows.filter((r) => matches(r, query)) as unknown as T[], query.sort);
-  const count = all.length;
-  const last = Math.max(1, Math.ceil(count / pageSize));
-  // A page past the end — the person was on page 7 and narrowed the filter —
-  // shows the last page rather than an empty table with no way back.
-  const page = query.page === undefined ? 1 : Math.min(Math.max(1, Math.floor(query.page)), last);
-  const items = query.page === undefined
-    ? all.slice(0, pages * pageSize)
-    : all.slice((page - 1) * pageSize, page * pageSize);
-  const loadMore = useCallback(() => setPages((p) => p + 1), []);
-  return { items, total: count, pages: last, page, hasMore: query.page === undefined && items.length < count, loading: loading || !arrived, error: null as Error | null, loadMore };
+    if (!ready) return;
+    const ctl = new AbortController();
+    const same = held.current.key === key;
+    if (!same) held.current = { key, pages: 1 };
+    const count = table ? 1 : held.current.pages;
+    setState((s) => ({ ...s, key, items: same ? s.items : [], loading: true }));
+    void (async () => {
+      try {
+        let page = wanted;
+        let first = await fetchPage(name, latest.current, page, size, ctl.signal);
+        let answers = [first];
+        if (table) {
+          const last = Math.max(1, Math.ceil(first.total / first.limit));
+          if (page > last) {
+            // The filter narrowed while on a later page: show the last one.
+            page = last;
+            first = await fetchPage(name, latest.current, page, size, ctl.signal);
+            answers = [first];
+          }
+        } else if (count > 1) {
+          const rest = await Promise.all(
+            Array.from({ length: count - 1 }, (_, i) => fetchPage(name, latest.current, i + 2, size, ctl.signal)),
+          );
+          answers = [first, ...rest];
+        }
+        if (ctl.signal.aborted) return;
+        setState({ key, items: answers.flatMap((a) => a.items), total: first.total, limit: first.limit, page, loading: false, error: null });
+      } catch (e) {
+        if (ctl.signal.aborted) return;
+        setState((s) => ({ ...s, key, loading: false, error: asError(e) }));
+      }
+    })();
+    return () => ctl.abort();
+  }, [name, key, table, wanted, size, version, ready]);
+
+  const loadMore = useCallback(() => {
+    if (table || !ready || busy.current || held.current.key !== key) return;
+    busy.current = true;
+    const next = held.current.pages + 1;
+    setState((s) => ({ ...s, loading: true }));
+    fetchPage(name, latest.current, next, size)
+      .then((a) => {
+        if (held.current.key !== key) return;
+        held.current = { key, pages: next };
+        setState((s) => {
+          const have = new Set(s.items.map((r) => r.id));
+          return { ...s, items: [...s.items, ...a.items.filter((r) => !have.has(r.id))], total: a.total, loading: false, error: null };
+        });
+      })
+      .catch((e: unknown) => setState((s) => ({ ...s, loading: false, error: asError(e) })))
+      .finally(() => {
+        busy.current = false;
+      });
+  }, [name, key, size, table, ready]);
+
+  const fresh = state.key === key;
+  const items = (fresh ? state.items : EMPTY) as unknown as T[];
+  const total = fresh ? state.total : 0;
+  const limit = fresh ? state.limit : size;
+  return {
+    items,
+    total,
+    pages: Math.max(1, Math.ceil(total / limit)),
+    page: table ? (fresh ? state.page : wanted) : 1,
+    hasMore: !table && items.length < total,
+    loading: !ready || !fresh || state.loading,
+    error: fresh ? state.error : null,
+    loadMore,
+  };
 }
 
-/** One record by id. */
+interface Single {
+  key: string;
+  item?: Row;
+  error: Error | null;
+}
+
+/** One record by id. A record that is not there is `item: undefined`, not an error. */
 export function useRecord<T extends { id: string } = Row>(name: string, id: string | undefined) {
-  const rows = useRows(name);
-  const item = rows.find((r) => r.id === id) as unknown as T | undefined;
-  return { item, loading: !arrived, error: null as Error | null };
+  useSyncExternalStore(subscribe, snapshot);
+  const ready = arrived;
+  const version = versionOf(name);
+  const key = `${name}/${id ?? ""}`;
+  const [state, setState] = useState<Single>({ key: "", error: null });
+
+  useEffect(() => {
+    if (!ready || id === undefined) return;
+    const ctl = new AbortController();
+    void (async () => {
+      try {
+        const res = await getJson(`${name}/${encodeURIComponent(id)}`, ctl.signal);
+        if (ctl.signal.aborted) return;
+        if (res.status === 404) {
+          setState({ key, item: undefined, error: null });
+        } else if (res.status >= 200 && res.status < 300) {
+          let row = res.body as Row;
+          if (longData()) row = stretched({ [name]: [row] })[name][0];
+          remember(name, [row]);
+          setState({ key, item: row, error: null });
+        } else {
+          setState((s) => ({ key, item: s.key === key ? s.item : undefined, error: new ApiError(res.status, res.body) }));
+        }
+      } catch (e) {
+        if (ctl.signal.aborted) return;
+        setState((s) => ({ key, item: s.key === key ? s.item : undefined, error: asError(e) }));
+      }
+    })();
+    return () => ctl.abort();
+  }, [name, id, key, version, ready]);
+
+  const fresh = state.key === key;
+  return {
+    item: (fresh ? state.item : undefined) as T | undefined,
+    loading: id !== undefined && (!ready || !fresh),
+    error: fresh ? state.error : null,
+  };
 }
