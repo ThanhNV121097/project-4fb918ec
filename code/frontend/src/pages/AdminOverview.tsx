@@ -38,9 +38,9 @@ export default function AdminOverview() {
       panels={[{
         title: useContent("pages.admin.overview.on_shift"),
         content: (
-          <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="flex flex-wrap gap-2 text-sm">
             {onToday.map((p) => (
-              <li key={p.id} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+              <li key={p.id} className="flex items-baseline gap-3 rounded-md border border-line px-3 py-2">
                 <span className="min-w-0 break-words font-medium">{shortName(p.name)}</span>
                 <span className="tabular-nums text-ink-soft">{clock(p.shift_start ?? "09:00")}–{clock(p.shift_end ?? "21:00")}</span>
               </li>
