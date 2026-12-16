@@ -283,7 +283,13 @@
       },
       "signin": {
         "description": "Run the spa: bookings, the menu and the team.",
+        "lines": [
+          "Today's bookings and who is on shift",
+          "Treatments, prices and plans",
+          "Therapists' days and the booking rules"
+        ],
         "note": "For the owner and the admins only.",
+        "photo_alt": "A white towel, a rose and a bottle of massage oil on a bamboo mat",
         "role": "Owner or admin",
         "title": "Owner sign-in"
       },
@@ -500,6 +506,7 @@
     }
   },
   "policies": {
+    "also": "Also in this section",
     "cancellation": {
       "description": "How late you can cancel a booking at Sen Trắng Spa, and what to do inside that time.",
       "sections": [
