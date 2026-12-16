@@ -40,7 +40,7 @@ func Up(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 		return fmt.Errorf("migrate: schema_migrations: %w", err)
 	}
 
-	done, err := applied(ctx, conn.Query)
+	done, err := applied(ctx, conn)
 	if err != nil {
 		return err
 	}
@@ -62,6 +62,26 @@ func Up(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 		}
 	}
 	return nil
+}
+
+func applied(ctx context.Context, conn *pgxpool.Conn) (map[string]bool, error) {
+	rows, err := conn.Query(ctx, `SELECT version FROM schema_migrations`)
+	if err != nil {
+		return nil, fmt.Errorf("migrate: read applied: %w", err)
+	}
+	defer rows.Close()
+	done := map[string]bool{}
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, fmt.Errorf("migrate: read applied: %w", err)
+		}
+		done[v] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("migrate: read applied: %w", err)
+	}
+	return done, nil
 }
 
 func apply(ctx context.Context, conn *pgxpool.Conn, version, body string) error {
