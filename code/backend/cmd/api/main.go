@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/auth"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/config"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/server"
