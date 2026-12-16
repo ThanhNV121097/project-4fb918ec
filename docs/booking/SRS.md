@@ -82,6 +82,9 @@ Behaviour:
 | AC-22 | A name empty or a phone empty | The page is read | "Confirm booking" is disabled with the line "Add your name and phone number to confirm." |
 | AC-23 | A note of 301 characters | It is sent | 422 naming `note`; the page's note box stops at 300 |
 | AC-24 | The button is pressed | The save runs | The button reads "Booking…" and is disabled |
+| AC-25 | The owner's or an admin's session, a valid free choice | `POST /v1/bookings` | 403 and no booking is saved, whether or not the choice would have been accepted for a customer |
+| AC-26 | The owner or an admin signed in | The Book page has a treatment, therapist, day and time chosen | "Confirm booking" is disabled, the line "Bookings are made from a customer account. Sign in as a customer to book." shows, and pressing the button sends nothing |
+| AC-27 | A customer who has added 20 valid bookings in the last hour | A 21st valid booking is requested | 429 and nothing is saved (the same limit as `data` DATA-006 AC-3); on the page the tile shows "Too many attempts. Please try again later." |
 
 **Failure, boundary and permission behaviour**
 
