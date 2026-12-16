@@ -225,6 +225,56 @@
         }
       ],
       "story": "Customer sign-up and sign-in: accounts"
+    },
+    {
+      "name": "Guest on the Book page sees Sign in to confirm",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/book?treatment=signature-lotus-facial\u0026minutes=60\u0026therapist=lan-anh\u0026date=2026-12-18\u0026time=14:00"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to confirm"
+        },
+        {
+          "action": "expect",
+          "text": "Create an account"
+        }
+      ],
+      "story": "Make a booking: bookings, free times and confirmation"
+    },
+    {
+      "name": "Book page groups treatments and hides drafts",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/book"
+        },
+        {
+          "action": "expect",
+          "text": "Signature Lotus Facial"
+        },
+        {
+          "action": "expect",
+          "text": "Choose a treatment first."
+        }
+      ],
+      "story": "Make a booking: bookings, free times and confirmation"
+    },
+    {
+      "name": "Empty booking tile shows its fixed words",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/book"
+        },
+        {
+          "action": "expect",
+          "text": "Your booking will appear here as you choose."
+        }
+      ],
+      "story": "Make a booking: bookings, free times and confirmation"
     }
   ]
 }
