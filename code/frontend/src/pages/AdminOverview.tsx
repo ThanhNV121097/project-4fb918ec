@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useContent } from "../editable";
+import { T, useContent } from "../editable";
 import OverviewPage from "../components/admin/OverviewPage";
 import { useCollection } from "../data";
 import { businessNow, formatDate, formatPrice } from "../lib/format";
@@ -16,9 +16,15 @@ import { useAdminNav } from "./admin-nav";
  */
 export default function AdminOverview() {
   const nav = useAdminNav();
-  const bookings = useCollection<Booking>("bookings", { pageSize: 1000 }).items;
-  const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
-  const treatments = useCollection<Treatment>("treatments", { pageSize: 100 }).items;
+  const bookingsQ = useCollection<Booking>("bookings", { pageSize: 1000 });
+  const teamQ = useCollection<Therapist>("therapists", { pageSize: 50 });
+  const treatmentsQ = useCollection<Treatment>("treatments", { pageSize: 100 });
+  const bookings = bookingsQ.items;
+  const team = teamQ.items;
+  const treatments = treatmentsQ.items;
+  // An empty-state sentence is for a list that really is empty, not one still on its way.
+  const ready = !bookingsQ.loading && !teamQ.loading && !treatmentsQ.loading;
+  const empty = (show: boolean, k: string) => (ready && show ? <T k={k} as="p" className="text-sm text-ink-soft" /> : null);
   const now = businessNow();
   const coming = bookings.filter((b) => isUpcoming(b, now)).sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
   const today = coming.filter((b) => b.date === now.day).length;
@@ -37,6 +43,7 @@ export default function AdminOverview() {
   return (
     <OverviewPage
       title={useContent("pages.admin.overview.title")}
+      intro={useContent("pages.admin.overview.lead")}
       nav={nav}
       stats={[
         { label: useContent("pages.admin.overview.today"), value: today, icon: "date", to: "/admin/bookings", note: formatDate(now.day, "long") },
@@ -46,20 +53,26 @@ export default function AdminOverview() {
       ]}
       panels={[{
         title: useContent("pages.admin.overview.on_shift"),
+        description: useContent("pages.admin.overview.on_shift_note"),
         content: (
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {onToday.map((p) => (
-              <li key={p.id} className="flex items-baseline gap-3 rounded-md border border-line px-3 py-2">
-                <span className="min-w-0 break-words font-medium">{shortName(p.name)}</span>
-                <span className="tabular-nums text-ink-soft">{clock(p.shift_start ?? "09:00")}–{clock(p.shift_end ?? "21:00")}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            {empty(onToday.length === 0, "pages.admin.overview.on_shift_empty")}
+            <ul className="flex flex-wrap gap-2 text-sm">
+              {onToday.map((p) => (
+                <li key={p.id} className="flex items-baseline gap-3 rounded-md border border-line px-3 py-2">
+                  <span className="min-w-0 break-words font-medium">{shortName(p.name)}</span>
+                  <span className="tabular-nums text-ink-soft">{clock(p.shift_start ?? "09:00")}–{clock(p.shift_end ?? "21:00")}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         ),
       }, {
         title: useContent("pages.admin.overview.next"),
+        description: useContent("pages.admin.overview.next_note"),
         content: (
           <div className="flex flex-col gap-2 text-sm">
+            {empty(coming.length === 0, "pages.admin.overview.next_empty")}
             {coming.slice(0, 4).map((b) => (
               <p key={b.id} className="break-words">
                 <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>{" — "}
@@ -70,16 +83,20 @@ export default function AdminOverview() {
         ),
       }, {
         title: useContent("pages.admin.overview.most"),
+        description: useContent("pages.admin.overview.most_note"),
         content: (
-          <ol className="flex flex-col gap-3 text-sm">
-            {most.map((m) => (
-              <li key={m.id} className="grid grid-cols-[minmax(0,14rem)_1fr_auto] items-center gap-4">
-                <Link to={`/admin/treatments/${m.id}`} className="break-words font-medium hover:underline">{m.name}</Link>
-                <span className="h-2 rounded-full bg-line"><span className="block h-2 rounded-full bg-ink" style={{ width: `${Math.round((m.count / top) * 100)}%` }} /></span>
-                <span className="text-right tabular-nums text-ink-soft">{m.count}</span>
-              </li>
-            ))}
-          </ol>
+          <>
+            {empty(most.length === 0, "pages.admin.overview.most_empty")}
+            <ol className="flex flex-col gap-3 text-sm">
+              {most.map((m) => (
+                <li key={m.id} className="grid grid-cols-[minmax(0,14rem)_1fr_auto] items-center gap-4">
+                  <Link to={`/admin/treatments/${m.id}`} className="break-words font-medium hover:underline">{m.name}</Link>
+                  <span className="h-2 rounded-full bg-line"><span className="block h-2 rounded-full bg-ink" style={{ width: `${Math.round((m.count / top) * 100)}%` }} /></span>
+                  <span className="text-right tabular-nums text-ink-soft">{m.count}</span>
+                </li>
+              ))}
+            </ol>
+          </>
         ),
       }]}
     />
