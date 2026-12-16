@@ -1,12 +1,30 @@
 import { useContent } from "../editable";
-import type { NavGroup } from "../components/DashboardLayout";
+import type { IconName } from "../components/Icon";
+
+/**
+ * The menu's shape, written here and not imported from DashboardLayout: this
+ * file is also read by the loading shell in the guest's script, and a type
+ * import from the layout would drag the management area in behind it. The
+ * shape is the layout's own NavGroup, so the pages pass it straight on.
+ */
+interface AdminNavItem {
+  to: string;
+  label: string;
+  roles?: readonly string[];
+  icon?: IconName;
+}
+
+interface AdminNavGroup {
+  heading?: string;
+  items: readonly AdminNavItem[];
+}
 
 /**
  * The management area's menu, once, for every page of it. A hook rather than
  * a constant so its words come out of content.json like every other word on
  * the site.
  */
-export function useAdminNav(): NavGroup[] {
+export function useAdminNav(): AdminNavGroup[] {
   return [
     { items: [{ to: "/admin", label: useContent("pages.admin.nav.overview"), roles: ["admin"] }] },
     { heading: useContent("pages.admin.nav.diary"), items: [{ to: "/admin/bookings", label: useContent("pages.admin.nav.bookings"), roles: ["admin"], icon: "bookings" }] },
