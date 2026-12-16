@@ -1,0 +1,126 @@
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { T, useContent, useList } from "../editable";
+import { usePageMeta } from "../seo";
+import { useCollection, useRecord } from "../data";
+import { useSession } from "../lib/session";
+import { useDemo } from "../lib/demo";
+import { formatDate } from "../lib/format";
+import { clock } from "../lib/clock";
+import { shortName, type Booking as Record_, type Category, type Settings, type Therapist, type Treatment } from "../lib/spa";
+import AccentButton from "../components/AccentButton";
+import AfterLaunch from "../components/AfterLaunch";
+import { digits } from "../components/ContactDock";
+import BookingSummary from "../components/BookingSummary";
+import Icon from "../components/Icon";
+import MapEmbed from "../components/MapEmbed";
+import SocialIcon from "../components/SocialIcon";
+import SplitHeading from "../motion/SplitHeading";
+
+/** Where in the four steps a booking is: -1 when it is not on that road at all. */
+const STEP: Record<string, number> = { pending: 0, confirmed: 1, completed: 3 };
+
+/**
+ * AFTER THE BOOKING: the answer first and largest — you are booked, on this
+ * day, at this time — then where it is on its way as one line, then the
+ * booking itself as a tile, where to go, who to ask, and what to know before.
+ */
+export default function Booking() {
+  const { id } = useParams();
+  const here = useLocation();
+  const session = useSession();
+  const demo = useDemo();
+  const { item: b } = useRecord<Record_>("bookings", id);
+  const { item: t } = useRecord<Treatment>("treatments", b?.treatment);
+  const { item: p } = useRecord<Therapist>("therapists", b?.therapist);
+  const kinds = useCollection<Category>("categories", { pageSize: 12 }).items;
+  const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
+  const steps = useList<string>("pages.booking.steps");
+  const address = useContent("contact.address");
+  const phone = useContent("contact.phone");
+  const zalo = useContent("contact.zalo");
+  const email = useContent("contact.email");
+  usePageMeta("pages.booking.title", "pages.booking.description");
+  if (!session && !demo) return <Navigate to={`/sign-in?next=${encodeURIComponent(here.pathname)}`} replace />;
+  if (!b) {
+    return (
+      <div className="flex flex-col items-start gap-6 py-24">
+        <T k="pages.booking.missing" as="h1" className="max-w-[16ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
+        <AccentButton to="/book" className="w-auto"><T k="pages.booking.book" /></AccentButton>
+      </div>
+    );
+  }
+  const status = b.status ?? "confirmed";
+  const at = STEP[status] ?? -1;
+  const line = "flex items-start gap-3 text-sm text-ink";
+  return (
+    <div className="pb-8">
+      <header className="pt-10 lg:pt-14">
+        <p className="flex items-center gap-2 text-sm text-ink-soft">
+          <Icon name={status === "cancelled" ? "close" : "done"} size={16} />
+          <T k="pages.booking.reference" /> <span data-testid="booking-reference" className="tabular-nums text-ink">{b.reference}</span>
+        </p>
+        <SplitHeading k={`pages.booking.title_${status}`} as="h1" className="mt-4 max-w-[12ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
+        <p data-testid="booking-when" className="mt-5 text-2xl tabular-nums leading-tight tracking-tight text-ink md:text-3xl">
+          {formatDate(b.date, "long")}, {clock(b.start)}–{clock(b.end ?? b.start)}
+        </p>
+      </header>
+
+      {at >= 0 && steps.length > 0 && (
+        <ol data-testid="booking-steps" className="mt-10 grid grid-cols-2 gap-y-4 border-t border-line pt-5 md:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s} aria-current={i === at ? "step" : undefined} className={`flex items-center gap-3 text-sm ${i <= at ? "text-ink" : "text-ink-soft"}`}>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] tabular-nums ${i < at ? "border-ink bg-ink text-ground" : i === at ? "border-accent bg-accent text-accent-ink" : "border-line"}`}>{i < at ? <Icon name="check" size={12} /> : i + 1}</span>
+              <span className={i === at ? "font-medium" : ""}>{s}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <section className="mt-12 grid gap-10 lg:grid-cols-[26rem_1fr] lg:gap-16">
+        <BookingSummary treatment={t} kind={kinds.find((k) => k.id === t?.category)?.name} minutes={b.minutes} therapist={p ? shortName(p.name) : undefined}
+          date={b.date} start={b.start} price={b.price}>
+          <Link to="/account" data-testid="manage-booking" className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-ink px-6 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ink hover:text-ground">
+            <Icon name="bookings" size={16} /><T k="pages.booking.manage" />
+          </Link>
+        </BookingSummary>
+
+        <div className="flex min-w-0 flex-col gap-10">
+          <div>
+            <T k="pages.booking.where" as="h2" className="mb-4 text-[length:var(--size-h2)] leading-[1.04] text-ink" />
+            {address && <p className={line}><Icon name="address" size={18} className="mt-0.5 text-ink-soft" />{address}</p>}
+            {address && (
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-2 text-sm text-ink underline underline-offset-4">
+                <Icon name="directions" size={16} /><T k="pages.booking.directions" />
+              </a>
+            )}
+            <MapEmbed className="mt-5 h-56" />
+          </div>
+          <div className="grid gap-10 md:grid-cols-2">
+            <div>
+              <T k="pages.booking.ask" as="h2" className="mb-4 text-xl leading-tight text-ink" />
+              <ul className="flex flex-col gap-3">
+                {digits(phone) && <li><a href={`tel:${digits(phone)}`} className={line}><Icon name="phone" size={18} className="mt-0.5 text-ink-soft" />{phone}</a></li>}
+                {digits(zalo) && <li><a href={`https://zalo.me/${digits(zalo)}`} target="_blank" rel="noreferrer" className={line}><SocialIcon network="zalo" size={18} className="mt-0.5 text-ink-soft" />Zalo {zalo}</a></li>}
+                {email && <li><a href={`mailto:${email}`} className={line}><Icon name="mail" size={18} className="mt-0.5 text-ink-soft" />{email}</a></li>}
+              </ul>
+            </div>
+            <div>
+              <T k="pages.booking.before" as="h2" className="mb-4 text-xl leading-tight text-ink" />
+              <p className="max-w-[44ch] text-sm leading-relaxed text-ink-soft">{t?.aftercare}</p>
+              <p className="mt-4 flex items-start gap-3 text-sm text-ink">
+                <Icon name="returns" size={18} className="mt-0.5 text-ink-soft" />
+                <span><T k="pages.booking.cancel_before" /> <span className="tabular-nums">{settings?.cancel_hours ?? 4}</span> <T k="pages.booking.cancel_hours" /></span>
+              </p>
+            </div>
+          </div>
+          <AfterLaunch className="max-w-[34rem]">
+            <div className="flex items-start gap-3 rounded border border-line bg-surface p-4 text-sm text-ink">
+              <Icon name="mail" size={18} className="mt-0.5" /><T k="pages.booking.email_line" />
+            </div>
+          </AfterLaunch>
+        </div>
+      </section>
+    </div>
+  );
+}
