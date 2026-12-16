@@ -265,7 +265,7 @@ Behaviour:
 | AC-1 | Customer A has 2 bookings and B has 3 | A reads `GET /v1/bookings` | `total` is 2 and every item is A's |
 | AC-2 | The same | A reads `/v1/bookings?email=<B's email>` | Still only A's |
 | AC-3 | The same | A reads `/v1/bookings/<B's booking id>` | 404 |
-| AC-4 | No session | `GET /v1/bookings` and `GET /v1/bookings/<id>` | 401 or 404 for the one, 401 for the list |
+| AC-4 | No session | `GET /v1/bookings` and `GET /v1/bookings/<id>` | 401 for both |
 | AC-5 | The owner's session | `GET /v1/bookings` | `total` is 5 |
 | AC-6 | A guest or customer | `GET /v1/treatments` | 200 (public) |
 | AC-7 | A guest | Any response of the public collections is searched for a customer's name, email, phone or note | None appears |
