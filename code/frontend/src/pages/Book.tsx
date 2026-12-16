@@ -203,9 +203,9 @@ function KindGroup({ kind, list, chosen, patch }: { kind: Category; list: readon
   );
 }
 
-/** Three across only when the tiles fill the rows; otherwise two, with an odd last tile taking the whole row. */
+/** Columns that leave no tile alone on the last row: two for 2, 4 or 8 tiles, three for 3, 5, 6 or 9. */
 function columnsOf(tiles: number): string {
-  return tiles % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2";
+  return tiles <= 2 || (tiles % 2 === 0 && tiles % 3 !== 0) ? "sm:grid-cols-2" : "sm:grid-cols-3";
 }
 
 function TherapistStep({ c, patch }: { c: Choice; patch: Patch }) {
