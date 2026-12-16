@@ -42,12 +42,13 @@ export function DayPicker({ days, free, value, onChange }: {
 
 /** The start times of one day: free ones to press, taken ones struck through. */
 export function TimePicker({ slots, value, onChange }: { slots: readonly Slot[]; value: string; onChange: (time: string) => void }) {
+  const first = slots.find((s) => s.free)?.start;
   return (
     <div role="radiogroup" aria-label="Start time" className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
       {slots.map((s) => {
         const chosen = s.start === value;
         return (
-          <button key={s.start} type="button" role="radio" aria-checked={chosen} disabled={!s.free} onClick={() => onChange(s.start)} data-testid={`time-${s.start}`}
+          <button key={s.start} type="button" role="radio" aria-checked={chosen} disabled={!s.free} onClick={() => onChange(s.start)} data-testid={s.start === first ? "first-free-time" : `time-${s.start}`}
             className={`px-2 py-2.5 text-sm tabular-nums ${cell} ${chosen ? on : off}`}>
             {clock(s.start)}
           </button>
