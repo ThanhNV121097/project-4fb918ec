@@ -23,10 +23,6 @@ export default function AdminOverview() {
   const today = coming.filter((b) => b.date === now.day).length;
   const week = coming.filter((b) => b.date <= addDays(now.day, 6)).reduce((sum, b) => sum + (b.price ?? 0), 0);
   const working = team.filter((p) => !p.status || p.status === "live").length;
-  const col = [
-    useContent("pages.admin.overview.col_when"), useContent("pages.admin.overview.col_guest"), useContent("pages.admin.overview.col_treatment"),
-    useContent("pages.admin.overview.col_who"), useContent("pages.admin.overview.col_status"),
-  ];
   return (
     <OverviewPage
       title={useContent("pages.admin.overview.title")}
