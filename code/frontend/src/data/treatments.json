@@ -52,8 +52,8 @@
     "herbs": ["Lemongrass", "Ginger", "Turmeric", "Camphor leaf", "Lime peel"],
     "good_for": ["A stiff back and shoulders", "Cold-weather aches", "Long days on your feet"],
     "aftercare": "Drink water afterwards. Tell us first if you have a skin rash, a fever or are pregnant.",
-    "image": "/images/treatments-herbal-compress-massage.webp",
-    "image_back": "/images/use-herbal-compress-massage.webp",
+    "image": "/images/use-herbal-compress-massage.webp",
+    "image_back": "/images/treatments-herbal-compress-massage.webp",
     "updated_at": "2026-12-01T09:00:00+07:00",
     "_source": "assumed",
     "_picture": "stand-in"
