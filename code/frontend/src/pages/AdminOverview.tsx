@@ -3,7 +3,7 @@ import { useContent } from "../editable";
 import OverviewPage from "../components/admin/OverviewPage";
 import { useCollection } from "../data";
 import { businessNow, formatDate, formatPrice } from "../lib/format";
-import { addDays, isUpcoming } from "../lib/booking";
+import { addDays, isUpcoming, worksOn } from "../lib/booking";
 import { clock } from "../lib/clock";
 import { shortName, type Booking, type Therapist, type Treatment } from "../lib/spa";
 import { useAdminNav } from "./admin-nav";
@@ -22,7 +22,9 @@ export default function AdminOverview() {
   const coming = bookings.filter((b) => isUpcoming(b, now)).sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
   const today = coming.filter((b) => b.date === now.day).length;
   const week = coming.filter((b) => b.date <= addDays(now.day, 6)).reduce((sum, b) => sum + (b.price ?? 0), 0);
-  const working = team.filter((p) => !p.status || p.status === "live").length;
+  const live = team.filter((p) => !p.status || p.status === "live");
+  const working = live.length;
+  const onToday = live.filter((p) => worksOn(p, now.day));
   return (
     <OverviewPage
       title={useContent("pages.admin.overview.title")}
@@ -34,6 +36,18 @@ export default function AdminOverview() {
         { label: useContent("pages.admin.overview.team"), value: working, icon: "people", to: "/admin/therapists" },
       ]}
       panels={[{
+        title: useContent("pages.admin.overview.on_shift"),
+        content: (
+          <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {onToday.map((p) => (
+              <li key={p.id} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+                <span className="min-w-0 break-words font-medium">{shortName(p.name)}</span>
+                <span className="tabular-nums text-ink-soft">{clock(p.shift_start ?? "09:00")}–{clock(p.shift_end ?? "21:00")}</span>
+              </li>
+            ))}
+          </ul>
+        ),
+      }, {
         title: useContent("pages.admin.overview.next"),
         content: (
           <div className="flex flex-col gap-2 text-sm">
