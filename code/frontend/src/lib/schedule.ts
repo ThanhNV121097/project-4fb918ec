@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { track } from "./first-data";
 import { toMinutes } from "./booking";
-import { getAvailability } from "./mock/this-week-the-schedule-from-free-times";
+
+const apiBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? "/api").replace(/\/+$/, "");
 
 /**
  * THIS WEEK's free times: ONE public answer from GET /v1/availability
@@ -23,6 +24,23 @@ export interface WeekTime {
 
 /** therapist id → date → the offered starts of that day. */
 export type Week = Record<string, Record<string, WeekTime[]>>;
+
+/**
+ * GET /v1/availability for every therapist, with no treatment: an Away one is
+ * answered with empty days, which is how the page knows to draw "Off". Public,
+ * so no cookie is sent. Anything but a 200 with a `therapists` list rejects.
+ */
+export async function getAvailability(minutes: number, days: number, signal?: AbortSignal): Promise<AvailabilityAnswer> {
+  const res = await fetch(`${apiBase}/v1/availability?minutes=${minutes}&days=${days}`, {
+    credentials: "omit",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!res.ok) throw new Error(`availability answered ${res.status}`);
+  const body = (await res.json()) as AvailabilityAnswer;
+  if (!body || !Array.isArray(body.therapists)) throw new Error("availability answered no therapists");
+  return body;
+}
 
 export function toWeek(answer: AvailabilityAnswer): Week {
   const week: Week = {};
