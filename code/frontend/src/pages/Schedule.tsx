@@ -34,7 +34,9 @@ export default function Schedule() {
     <div className="pb-8">
       <PageHead k="pages.schedule.heading" aside={<T k="pages.schedule.aside" />} />
 
-      <section className="pt-8">
+      <T k="pages.schedule.lead" as="p" className="mt-6 max-w-[56ch] text-[0.9375rem] leading-relaxed text-ink" />
+
+      <section className="pt-6">
         <div role="radiogroup" aria-label="Day" className="grid grid-cols-7 gap-1.5 md:gap-2">
           {days.map((d) => {
             const p = dayParts(d);
@@ -55,7 +57,7 @@ export default function Schedule() {
       <section className="mt-10 hidden md:block">
         <table data-testid="week-table" aria-label={weekLabel} className="w-full table-fixed text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wider text-ink-soft">
+            <tr className="text-left text-[0.8125rem] uppercase tracking-wider text-ink-soft">
               <th scope="col" className="w-[20%] py-3 pr-4 font-normal"><T k="pages.schedule.col_who" /></th>
               {days.map((d) => <th key={d} scope="col" className={`py-3 pr-3 font-normal ${d === day ? "text-ink" : ""}`}>{dayParts(d).weekday} <span className="tabular-nums">{dayParts(d).day}</span></th>)}
             </tr>
@@ -66,11 +68,11 @@ export default function Schedule() {
                 <th scope="row" className="py-3 pr-4 text-left font-normal text-ink">
                   <span className="flex items-center gap-3">
                     <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-sm)] font-display text-xl font-medium text-ink ${tintOf(p.id)}`}>{initialOf(p.name)}</span>
-                    <span className="min-w-0 break-words">{shortName(p.name)}<span className="block text-xs text-ink-soft">{p.role}</span></span>
+                    <span className="min-w-0 break-words">{shortName(p.name)}<span className="block text-[0.8125rem] text-ink-soft">{p.role}</span></span>
                   </span>
                 </th>
                 {days.map((d) => (
-                  <td key={d} className={`py-3 pr-3 text-xs tabular-nums ${d === day ? "bg-[var(--tint-3)]/60" : ""} ${worksOn(p, d) ? "text-ink" : "text-ink-soft"}`}>
+                  <td key={d} className={`py-3 pr-3 text-[0.8125rem] tabular-nums ${d === day ? "bg-[var(--tint-3)]/60" : ""} ${worksOn(p, d) ? "text-ink" : "text-ink-soft"}`}>
                     {worksOn(p, d) ? hours(p).replace("–", " – ") : off}
                   </td>
                 ))}
@@ -85,7 +87,7 @@ export default function Schedule() {
           <span data-testid="schedule-day">{formatDate(day, "long")}</span>
           <T k="pages.schedule.free_line" as="span" className="text-sm text-ink-soft" />
         </h2>
-        <ul className="flex flex-col">
+        <ul className="mt-6 flex flex-col">
           {team.map((p) => {
             const works = worksOn(p, day);
             const hourly = settings && works
@@ -97,7 +99,7 @@ export default function Schedule() {
                   <span aria-hidden="true" className={`grid h-14 w-14 shrink-0 place-items-center rounded-[var(--radius-sm)] font-display text-3xl font-medium text-ink ${tintOf(p.id)}`}>{initialOf(p.name)}</span>
                   <div className="min-w-0">
                     <p className="break-words text-lg leading-tight text-ink">{shortName(p.name)}</p>
-                    <p className="text-xs tabular-nums text-ink-soft">{works ? hours(p) : off}</p>
+                    <p className="text-[0.8125rem] tabular-nums text-ink-soft">{works ? hours(p) : off}</p>
                   </div>
                 </div>
                 {works ? (
