@@ -58,6 +58,7 @@ async function read(path: string): Promise<unknown> {
 
 export async function listBookingsPage(page: number): Promise<BookingsPage> {
   const query = new URLSearchParams({ sort: "-date", page: String(page), limit: String(PAGE_LIMIT) });
+  const body = ((await read(`bookings?${query.toString()}`)) ?? {}) as Partial<BookingsPage>;
   const items = Array.isArray(body.items) ? body.items : [];
   return { items, total: body.total ?? items.length, page: body.page ?? page, limit: body.limit ?? PAGE_LIMIT };
 }
