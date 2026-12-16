@@ -163,7 +163,7 @@ Check: fetch_url
 **Scenario**: An unknown filter or sort field is refused and named
 **Given**: a seeded database
 **When**: `GET /v1/treatments?nonsense=1` is read; then `GET /v1/treatments?sort=colour` is read
-**Then**: each answers 422 with the error code `VALIDATION_FAILED`; `error.details` names `nonsense` in the first and `colour` in the second, each with code `UNKNOWN_FIELD`; no `items` are returned
+**Then**: each answers 422 with the error code `VALIDATION_FAILED`; the error details names `nonsense` in the first and `colour` in the second, each with code `UNKNOWN_FIELD`; no `items` are returned
 Traces: SC-21 (DATA-002 AC-12)
 Check: fetch_url
 
