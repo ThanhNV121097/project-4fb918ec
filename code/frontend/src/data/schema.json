@@ -64,7 +64,7 @@
         { "key": "start", "label": "Starts", "type": "text", "required": true, "section": "Booking", "max": 5, "hint": "24-hour time, such as 14:30." },
         { "key": "end", "label": "Ends", "type": "text", "readonly": true, "section": "Booking", "max": 5 },
         { "key": "price", "label": "To pay at the spa", "type": "price", "currency": "VND", "readonly": true, "section": "Booking" },
-        { "key": "status", "label": "Status", "type": "text", "options": [["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"]], "section": "Booking" },
+        { "key": "status", "label": "Status", "type": "text", "options": [["pending", "Waiting for us"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"]], "section": "Booking" },
         { "key": "placed_at", "label": "Booked on", "type": "text", "readonly": true, "section": "Booking", "max": 40 },
         { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 }
       ]
