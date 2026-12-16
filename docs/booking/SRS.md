@@ -320,6 +320,7 @@ Behaviour:
 | AC-11 | Favourite treatments exist | The page is read | "Book again" shows up to four cards |
 | AC-12 | A booking from yesterday | The page is read | It is under "Earlier visits", not "Coming up" |
 | AC-13 | A Missed booking | The page is read | Its status reads "Missed" |
+| AC-14 | A Confirmed booking and a Waiting booking whose times passed yesterday | The page is read | Both are under "Earlier visits", reading "Confirmed" and "Waiting" |
 
 **Failure, boundary and permission behaviour**
 
