@@ -41,6 +41,13 @@ func FromContext(ctx context.Context) (User, bool) {
 	return res.user, res.ok
 }
 
+// ContextError is the failure to resolve the session, if the middleware met
+// one; a guest has none.
+func ContextError(ctx context.Context) error {
+	res, _ := ctx.Value(ctxKey{}).(resolved)
+	return res.err
+}
+
 // RequireUser answers 401 itself and reports false when nobody is signed in;
 // a failure to resolve the session is 500 or 503, never "signed out".
 func RequireUser(w http.ResponseWriter, r *http.Request) (User, bool) {
