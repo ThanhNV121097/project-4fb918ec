@@ -61,7 +61,13 @@ export default function Contact() {
             <T k="pages.contact.find_title" as="h2" className="max-w-[12ch] text-[length:var(--size-h2)] leading-[1.04] text-ink" />
             <T k="pages.contact.find_line" as="p" className="mt-4 max-w-[34ch] text-sm leading-relaxed text-ink-soft" />
           </div>
-          <MapEmbed className="h-80 lg:h-[26rem]" />
+          <div className="min-w-0">
+            <MapEmbed className="h-80 lg:h-[24rem]" />
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer" data-testid="contact-directions"
+              className="mt-4 inline-flex items-center gap-2 text-sm text-ink underline underline-offset-4 hover:text-accent">
+              <Icon name="directions" size={16} /><T k="pages.contact.directions" />
+            </a>
+          </div>
         </section>
       )}
 
