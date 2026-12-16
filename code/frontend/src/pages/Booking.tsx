@@ -3,6 +3,7 @@ import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection, useRecord } from "../data";
 import { useSession } from "../lib/session";
+import { useBooking } from "../lib/mock/make-a-booking-bookings-free-times-and-confirmatio";
 import { useDemo } from "../lib/demo";
 import { formatDate } from "../lib/format";
 import { clock, dayParts } from "../lib/clock";
@@ -31,12 +32,13 @@ export default function Booking() {
   const here = useLocation();
   const session = useSession();
   const demo = useDemo();
-  const { item: b } = useRecord<Record_>("bookings", id);
+  const { booking: b, loading } = useBooking(id, session, demo);
   const { item: t } = useRecord<Treatment>("treatments", b?.treatment);
   const { item: p } = useRecord<Therapist>("therapists", b?.therapist);
   const kinds = useCollection<Category>("categories", { pageSize: 12 }).items;
   usePageMeta("pages.booking.title", "pages.booking.description");
   if (!session && !demo) return <Navigate to={`/sign-in?next=${encodeURIComponent(here.pathname)}`} replace />;
+  if (loading) return null;
   if (!b) return <Missing />;
   return (
     <div className="pb-8">
