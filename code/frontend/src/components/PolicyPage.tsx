@@ -1,4 +1,5 @@
-import { T, useContent, useList } from "../editable";
+import { Link } from "react-router-dom";
+import { content, T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
 import { digits } from "./ContactDock";
 import Icon from "./Icon";
@@ -33,9 +34,12 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
   const phone = useContent<string>("contact.phone");
+  const also = useContent<string>("policies.also");
+  const store = content() as { policies?: Record<string, unknown> };
+  const others = Object.keys(store.policies ?? {}).filter((n) => n !== name && typeof store.policies?.[n] === "object");
   return (
     <article className={`grid w-full gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-16 ${className}`} data-policy={name}>
-      <header className="lg:sticky lg:top-8 lg:self-start">
+      <header className="lg:sticky lg:top-8 lg:flex lg:min-h-[calc(100svh-var(--header-h)-8rem)] lg:flex-col lg:self-start">
         <T k={`${base}.title`} as="h1" className="max-w-[12ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
         {updated && <T k={`${base}.updated`} as="p" className="mt-6 text-sm text-ink-soft" />}
         {digits(phone) && (
@@ -43,6 +47,20 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
             <T k="policies.help" as="p" className="text-sm leading-snug text-ink" />
             <a href={`tel:${digits(phone)}`} className="mt-3 inline-flex items-center gap-2 text-xl font-medium tabular-nums text-ink hover:text-accent"><Icon name="phone" size={20} />{phone}</a>
           </div>
+        )}
+        {others.length > 0 && (
+          <nav aria-label={also} className="mt-10 hidden max-w-[22rem] rounded bg-[var(--tint-2)] p-5 lg:mt-auto lg:block">
+            <T k="policies.also" as="p" className="text-xs uppercase tracking-wider text-ink-soft" />
+            <ul className="mt-3 flex flex-col gap-2.5">
+              {others.map((n) => (
+                <li key={n}>
+                  <Link to={`/policies/${n}`} className="inline-flex items-center gap-2 text-lg leading-tight text-ink underline-offset-4 hover:underline">
+                    <Icon name="next" size={16} /><T k={`policies.${n}.title`} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </header>
       <div className="border-t border-line">
