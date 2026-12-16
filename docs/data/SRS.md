@@ -244,7 +244,7 @@ Behaviour:
 
 | Case | Condition | Expected behaviour |
 |---|---|---|
-| Not permitted | No session / customer changing or deleting | 401 / 403 |
+| Not permitted | No session / customer changing or deleting / owner or admin adding | 401 / 403 / 403 (AC-2, AC-4, AC-5) |
 | Rate limit | More than 20 adds in an hour by one customer | 429 |
 
 **Requirement DATA-007 — A visitor's record is theirs**
