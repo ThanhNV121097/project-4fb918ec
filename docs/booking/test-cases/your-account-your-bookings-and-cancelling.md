@@ -378,4 +378,4 @@ Check: fetch_url
 | SC-36 | Second cancel of the same booking answers 409 (sequential; race not checked here) |
 | SC-37 | "Cancel booking" disabled while the request runs |
 
-Count: 37 of 37 acceptance criteria have at least one case. Contract cases: 3 (list envelope, unknown query name, cancel success shape). Scenarios in this file: 16 (SC-1 to SC-16) + 21 (SC-17 to SC-37, with SC-34 and SC-36 in one case each; SC-34 has two) + 3 contract = 40 cases.
+Count: 37 of 37 acceptance criteria have at least one case. Scenarios in this file: 16 reading cases (SC-1 to SC-16), 3 record-access cases (SC-17 to SC-19), 19 cancelling cases (SC-20 to SC-37, SC-34 has two), and 3 contract cases (list envelope, unknown query name, cancel success shape) = 41 scenarios.
