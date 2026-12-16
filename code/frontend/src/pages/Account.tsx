@@ -82,7 +82,7 @@ export default function Account() {
               return (
                 <li key={b.id} data-record={`bookings:${b.id}`} data-testid={`booking-${b.id}`} className="rounded bg-surface p-4 md:p-5">
                   <div className="grid items-center gap-4 md:grid-cols-[6rem_1fr_auto]">
-                    <div className={`flex items-baseline gap-2 rounded-[var(--radius-sm)] px-4 py-3 md:flex-col md:items-start md:gap-0 ${tintOf(b.treatment)}`}>
+                    <div className={`flex items-baseline gap-2 rounded-[var(--radius-sm)] px-4 py-3 md:flex-col md:items-start md:gap-0 ${tintOf(b.treatment, treatments.find((t) => t.id === b.treatment)?.tint)}`}>
                       <span className="text-xs uppercase tracking-wider text-ink-soft">{p.weekday} {p.month}</span>
                       <span className="text-4xl font-medium leading-none tabular-nums tracking-tight text-ink">{p.day}</span>
                     </div>
