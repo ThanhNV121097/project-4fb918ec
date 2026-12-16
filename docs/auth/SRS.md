@@ -111,7 +111,7 @@ Behaviour:
 | Invalid input | Empty email | Inline "An email address is needed" (AC-7) |
 | Wrong credentials | Wrong password or unknown email | One generic message; no hint which (AC-3, AC-4) |
 | Not permitted | Customer credentials | Refused with the owner-and-admins message, no session (AC-5) |
-| Rate limit | More than 20 failed or total sign-in attempts from one address in an hour | Further attempts are refused with "Too many attempts. Please try again later." on the form, and the right password does not work until the window passes (see AUTH-009) |
+| Rate limit | More than 20 sign-in attempts (successful or not) from one address in an hour, counted together with every other attempt at the shared sign-in endpoint, so this form and `/sign-in` use one counter (AUTH-009) | Further attempts are refused with "Too many attempts. Please try again later." on the form, and the right password does not work until the window passes (see AUTH-009) |
 | Upstream failure | The server cannot be reached | The form stays, nothing is signed in, and the line "Check your email address and password." is not shown for a network failure; the visitor sees "We could not sign you in. Please try again." |
 
 **Requirement AUTH-003 — The management area is guarded**
