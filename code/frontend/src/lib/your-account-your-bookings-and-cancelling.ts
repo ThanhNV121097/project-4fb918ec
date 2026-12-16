@@ -41,29 +41,29 @@ function refused(e: unknown): ApiError {
   return new ApiError(0, "UNAVAILABLE");
 }
 
-export async function listBookingsPage(page: number): Promise<BookingsPage> {
-  const query = new URLSearchParams({ sort: "-date", page: String(page), limit: String(PAGE_LIMIT) });
-  let res;
+/** A read that gives up after 15 s; any answer that is not a 2xx is thrown as an ApiError. */
+async function read(path: string): Promise<unknown> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    res = await getJson(`bookings?${query.toString()}`, AbortSignal.timeout(TIMEOUT_MS));
+    const res = await getJson(path, abort.signal);
+    if (res.status < 200 || res.status >= 300) throw new Refusal(res.status, res.body);
+    return res.body;
   } catch (e) {
     throw refused(e);
+  } finally {
+    clearTimeout(timer);
   }
-  if (res.status < 200 || res.status >= 300) throw refused(new Refusal(res.status, res.body));
-  const body = (res.body ?? {}) as Partial<BookingsPage>;
+}
+
+export async function listBookingsPage(page: number): Promise<BookingsPage> {
+  const query = new URLSearchParams({ sort: "-date", page: String(page), limit: String(PAGE_LIMIT) });
   const items = Array.isArray(body.items) ? body.items : [];
   return { items, total: body.total ?? items.length, page: body.page ?? page, limit: body.limit ?? PAGE_LIMIT };
 }
 
 export async function getBooking(id: string): Promise<Booking> {
-  let res;
-  try {
-    res = await getJson(`bookings/${encodeURIComponent(id)}`, AbortSignal.timeout(TIMEOUT_MS));
-  } catch (e) {
-    throw refused(e);
-  }
-  if (res.status < 200 || res.status >= 300) throw refused(new Refusal(res.status, res.body));
-  return res.body as Booking;
+  return (await read(`bookings/${encodeURIComponent(id)}`)) as Booking;
 }
 
 /** Cancels one booking: no body, no Content-Type. Answers the booking as it now is. */
