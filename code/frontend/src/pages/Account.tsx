@@ -32,6 +32,7 @@ export default function Account() {
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
   const [confirming, setConfirming] = useState("");
   const phone = useContent("contact.phone");
+  const pastLabel = useContent("pages.account.past");
   const now = businessNow();
   if (!session && !demo) return <Navigate to="/sign-in?next=/account" replace />;
   const email = (session?.email ?? DEMO_GUEST).toLowerCase();
@@ -132,8 +133,7 @@ export default function Account() {
       {past.length > 0 && (
         <section className="pt-14">
           <T k="pages.account.past" as="h2" className="text-[length:var(--size-h2)] leading-[1.04] text-ink" />
-          <table className="mt-6 w-full text-sm">
-            <caption className="sr-only"><T k="pages.account.past" /></caption>
+          <table aria-label={pastLabel} className="mt-6 w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
                 <th scope="col" className="py-3 pr-4 font-normal"><T k="pages.account.col_when" /></th>
