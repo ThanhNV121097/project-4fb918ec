@@ -10,6 +10,7 @@ import (
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/auth"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/password"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/ratelimit"
 )
 
 const (
@@ -34,7 +35,7 @@ type registerRequest struct {
 
 func (a *authAPI) register(w http.ResponseWriter, r *http.Request) {
 	// The counter comes first and counts every attempt, valid or not.
-	if ok, wait := a.registrations.Allow(clientIP(r)); !ok {
+	if ok, wait := a.registrations.Allow(ratelimit.ClientIP(r)); !ok {
 		tooManyAttempts(w, r, wait)
 		return
 	}
