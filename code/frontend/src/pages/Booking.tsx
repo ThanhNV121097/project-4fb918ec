@@ -112,7 +112,6 @@ function Details({ aftercare }: { aftercare?: string }) {
           className="mt-3 inline-flex items-center gap-2 text-sm text-ink underline underline-offset-4">
           <Icon name="directions" size={16} /><T k="pages.booking.directions" />
         </a>
-        <MapEmbed className="mt-5 h-56" />
       </div>
       <div className="grid gap-10 md:grid-cols-2">
         <Ways />
@@ -125,6 +124,7 @@ function Details({ aftercare }: { aftercare?: string }) {
           </p>
         </div>
       </div>
+      <MapEmbed className="h-64" />
       <AfterLaunch className="max-w-[34rem]">
         <div className="flex items-start gap-3 rounded border border-line bg-surface p-4 text-sm text-ink">
           <Icon name="mail" size={18} className="mt-0.5" /><T k="pages.booking.email_line" />
