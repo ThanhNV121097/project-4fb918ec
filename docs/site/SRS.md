@@ -396,7 +396,7 @@ Behaviour:
 4. When the send fails, the server's sentence (or "The message could not be sent. Please try again, or call us.") shows under the fields as an alert, and the visitor can send again.
 5. When the form is not connected to Agent Team, "This form is not connected yet. Call or message us instead." shows above the button.
 6. A submission whose hidden "website" field is filled is not delivered to the owner.
-7. Field lengths stop at the limits the form sets (name 80, phone or email 120, treatment text 200, message 2000) .
+7. Field lengths stop at the limits the form sets (name 100, phone or email 254, treatment text 200, message 2000).
 
 **Acceptance criteria**
 
