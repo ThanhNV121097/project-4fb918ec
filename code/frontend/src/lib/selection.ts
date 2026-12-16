@@ -1,5 +1,5 @@
-import { anySlots, bookableDays, endTime, nextReference, qualified, slotsFor, type Now } from "./booking";
-import { lengthsOf, priceFor, type Booking, type Settings, type Therapist, type Treatment } from "./spa";
+import { anySlots, bookableDays, endTime, nextReference, qualified, slotsFor, type Busy, type Now } from "./booking";
+import { lengthsOf, priceFor, type Settings, type Therapist, type Treatment } from "./spa";
 
 /**
  * What the booking page has worked out from the address and the records: the
@@ -39,7 +39,7 @@ export function resolve(args: {
   params: URLSearchParams;
   treatments: readonly Treatment[];
   team: readonly Therapist[];
-  bookings: readonly Booking[];
+  bookings: readonly Busy[];
   settings?: Settings;
   now: Now;
 }): Choice {
@@ -64,7 +64,7 @@ export function resolve(args: {
 }
 
 /** The last look before saving: somebody may have taken the time while the page was open. */
-export function stillFree(c: Choice, bookings: readonly Booking[], settings: Settings, now: Now): boolean {
+export function stillFree(c: Choice, bookings: readonly Busy[], settings: Settings, now: Now): boolean {
   if (!c.assigned) return false;
   const slots = slotsFor({ therapist: c.assigned, date: c.date, minutes: c.minutes, bookings, settings, now });
   return slots.some((s) => s.start === c.start && s.free);
