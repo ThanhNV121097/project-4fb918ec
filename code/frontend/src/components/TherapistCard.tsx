@@ -18,13 +18,13 @@ export default function TherapistCard({ therapist: p, kinds }: { therapist: Ther
         {p.joined ? <span className="absolute bottom-3 left-3 text-xs tabular-nums text-ink-soft"><T k="team.since" /> {p.joined}</span> : null}
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3">
-        <h3 className="break-words text-lg leading-tight text-ink">{shortName(p.name)}</h3>
-        <p className="mt-0.5 break-words text-xs text-ink-soft">{p.role}</p>
-        {p.bio && <p className="mt-3 break-words text-xs leading-relaxed text-ink">{p.bio}</p>}
+        <h3 className="line-clamp-2 break-words text-lg leading-tight text-ink">{shortName(p.name)}</h3>
+        <p className="mt-0.5 line-clamp-2 break-words text-[0.8125rem] text-ink-soft">{p.role}</p>
+        {p.bio && <p className="mt-3 line-clamp-4 break-words text-[0.8125rem] leading-relaxed text-ink">{p.bio}</p>}
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {does.map((n) => (<li key={n} className="rounded-full bg-surface px-2.5 py-1 text-[11px] text-ink">{n}</li>))}
         </ul>
-        <p className="mt-auto flex items-start gap-1.5 pt-4 text-xs text-ink">
+        <p className="mt-auto flex items-start gap-1.5 pt-4 text-[0.8125rem] text-ink">
           <Icon name="hours" size={14} className="mt-0.5" />
           <span className="tabular-nums">{daysLabel(p.days)} · {p.shift_start}–{p.shift_end}</span>
         </p>
