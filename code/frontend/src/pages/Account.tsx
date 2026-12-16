@@ -10,9 +10,10 @@ import { canCancel, isUpcoming } from "../lib/booking";
 import { clock, dayParts } from "../lib/clock";
 import { shortName, type Booking, type Settings, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
+import Grid from "../components/Grid";
 import Icon from "../components/Icon";
 import SplitHeading from "../motion/SplitHeading";
-import { tintOf } from "../components/TreatmentCard";
+import TreatmentCard, { tintOf } from "../components/TreatmentCard";
 
 const DEMO_GUEST = "linh.tran@example.com";
 
@@ -121,6 +122,11 @@ export default function Account() {
             })}
           </ul>
         )}
+      </section>
+
+      <section className="pt-14">
+        <T k="pages.account.again" as="h2" className="mb-6 text-[length:var(--size-h2)] leading-[1.04] text-ink" />
+        <Grid max={4}>{treatments.filter((t) => t.popular).slice(0, 4).map((t) => <TreatmentCard key={t.id} treatment={t} />)}</Grid>
       </section>
 
       {past.length > 0 && (
