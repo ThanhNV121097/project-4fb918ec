@@ -29,8 +29,6 @@ const (
 	slugTries      = 5
 )
 
-var weekdaySet = map[string]bool{"mon": true, "tue": true, "wed": true, "thu": true, "fri": true, "sat": true, "sun": true}
-
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 // foldFrom and foldTo are the letters fold_text (migration 1) maps; the slug
