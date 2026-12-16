@@ -1,0 +1,224 @@
+{
+  "site": {
+    "name": "Sample & Co.",
+    "logo": "",
+    "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time.",
+    "locale": "vi-VN"
+  },
+  "nav": {
+    "links": [
+      {
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "label": "Shop",
+        "href": "/shop"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact"
+      }
+    ],
+    "cta": {
+      "label": "Shop",
+      "href": "/shop"
+    },
+    "menu": {
+      "open": "Open menu",
+      "close": "Close menu"
+    }
+  },
+  "header": {
+    "left": "A short range, chosen one at a time",
+    "right": "For the kitchen, the house and the desk",
+    "account": "Shop sign-in",
+    "bag": "Bag"
+  },
+  "hero": {
+    "headline": "Sample & Co. — a short range, chosen one at a time",
+    "kind": "Kind",
+    "price": "Price",
+    "images": [
+      "",
+      ""
+    ]
+  },
+  "home": {
+    "story": {
+      "title": "Made to be used. Chosen to last.",
+      "line": "We keep the range short on purpose. Every one of these is something we use ourselves — and if we would not, it is not here.",
+      "images": [
+        "",
+        ""
+      ]
+    },
+    "best": {
+      "title": "Shop our best sellers",
+      "more": "See everything"
+    },
+    "mosaic": {
+      "title": "In use, every day",
+      "aside": "How the things on this shelf look after a year of mornings.",
+      "line": "Nothing here is for show. These are photographs of the range at work.",
+      "images": [
+        "",
+        "",
+        ""
+      ]
+    },
+    "detail": {
+      "title": "One thing, closely",
+      "image": ""
+    }
+  },
+  "footer": {
+    "line": "A short range, chosen one at a time, and sent the next working day.",
+    "departments": "Shop",
+    "help": "Help",
+    "contact": "Contact us",
+    "bag": "Your bag",
+    "admin": "Shop sign-in",
+    "image": ""
+  },
+  "credits": {
+    "label": "Photos"
+  },
+  "contact": {
+    "heading": "Ask us anything",
+    "phone": "",
+    "zalo": "",
+    "email": "",
+    "address": "",
+    "hours": "",
+    "dock": {
+      "call": "Call us",
+      "zalo": "Message us on Zalo"
+    },
+    "form": {
+      "name": "Your name",
+      "reply_to": "Phone or email",
+      "message": "Your message",
+      "send": "Send",
+      "sending": "Sending…",
+      "sent": "Thank you — we have your message and will answer soon.",
+      "offline": "This form is not connected yet — call or message us instead.",
+      "fields": {
+        "address": "Where to deliver"
+      }
+    }
+  },
+  "pages": {
+    "home": {
+      "title": "Sample & Co.",
+      "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time."
+    },
+    "shop": {
+      "title": "Shop",
+      "description": "Everything in the shop, by department.",
+      "heading": "All departments",
+      "crumb": "Shop",
+      "count": "products",
+      "count_one": "product",
+      "filter_department": "Department",
+      "clear": "Show everything",
+      "empty": "Nothing in the shop matches that.",
+      "searching": "Results for",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "product": {
+      "missing": "That is not in the shop any more.",
+      "back": "Back to the shop",
+      "option": "Choose",
+      "quantity": "Quantity",
+      "add": "Add to bag",
+      "added": "In your bag",
+      "in_stock": "In stock",
+      "low": "Only a few left",
+      "out": "Out of stock",
+      "saved": "You save",
+      "delivery": "Sent the next working day",
+      "returns": "Fourteen days to send it back",
+      "tab_about": "About it",
+      "tab_details": "Details",
+      "tab_care": "Care",
+      "spec_department": "Department",
+      "spec_material": "Made of",
+      "spec_options": "Comes in",
+      "related": "More from this department"
+    },
+    "bag": {
+      "title": "Your bag",
+      "description": "What you have chosen.",
+      "heading": "Your bag",
+      "empty": "Nothing in your bag yet.",
+      "browse": "See the shop",
+      "total": "Total",
+      "checkout": "Check out",
+      "remove": "Remove",
+      "drawer_pay": "Check out"
+    },
+    "checkout": {
+      "title": "Check out",
+      "description": "Tell us where to send it.",
+      "heading": "Check out",
+      "lead": "Send your order and we confirm it by message, with the delivery charge. Nothing is charged on this page.",
+      "summary": "Your order",
+      "total": "Total",
+      "empty": "Your bag is empty."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "How to reach the shop.",
+      "lead": "Message us about an order, a product or a return. We answer the same day.",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Find us",
+      "hours": "Open"
+    },
+    "admin": {
+      "nav": {
+        "overview": "Overview",
+        "catalogue": "Catalogue",
+        "products": "Products",
+        "kinds": "Departments"
+      },
+      "overview": {
+        "title": "Overview",
+        "products": "Products",
+        "drafts": "still in draft",
+        "kinds": "Departments",
+        "low": "Running low",
+        "low_note": "under ten left",
+        "worth": "Stock on the shelf",
+        "worth_note": "at the prices shown",
+        "low_title": "Running low",
+        "low_none": "Nothing is running low.",
+        "col_product": "Product",
+        "col_kind": "Department",
+        "col_stock": "In stock"
+      },
+      "products": {
+        "title": "Products",
+        "search": "Search by name",
+        "status": "Status",
+        "live": "Live",
+        "draft": "Draft"
+      },
+      "kinds": {
+        "title": "Departments"
+      },
+      "signin": {
+        "title": "Welcome back",
+        "description": "Sign in to run the shop.",
+        "note": "Ask the shop's owner for an account."
+      }
+    }
+  },
+  "notFound": {
+    "title": "This page is not here",
+    "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
+    "home": "Back to the home page"
+  }
+}

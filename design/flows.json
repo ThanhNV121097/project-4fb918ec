@@ -1,0 +1,87 @@
+[
+  {
+    "name": "Open the first thing from its frame on the hero",
+    "steps": [
+      {
+        "action": "open",
+        "path": "/"
+      },
+      {
+        "action": "click",
+        "selector": "[data-testid='hero-stoneware-teapot']"
+      },
+      {
+        "action": "expect",
+        "selector": "[data-testid='product-name']",
+        "text": "Stoneware Teapot"
+      }
+    ]
+  },
+  {
+    "name": "From the best sellers to the whole shop",
+    "steps": [
+      {
+        "action": "open",
+        "path": "/"
+      },
+      {
+        "action": "click",
+        "selector": "[data-testid='best-all']"
+      },
+      {
+        "action": "expect",
+        "selector": "[data-testid='shop-count']"
+      }
+    ]
+  },
+  {
+    "name": "Put a thing in the bag and check out",
+    "steps": [
+      {
+        "action": "open",
+        "path": "/shop/stoneware-teapot"
+      },
+      {
+        "action": "click",
+        "selector": "[data-testid='product-add']"
+      },
+      {
+        "action": "open",
+        "path": "/bag"
+      },
+      {
+        "action": "expect",
+        "selector": "[data-testid='bag-line-stoneware-teapot']"
+      },
+      {
+        "action": "click",
+        "selector": "[data-testid='bag-checkout']"
+      },
+      {
+        "action": "expect",
+        "selector": "[data-testid='place-order']"
+      }
+    ]
+  },
+  {
+    "name": "Add the featured thing with the accent button",
+    "steps": [
+      {
+        "action": "open",
+        "path": "/"
+      },
+      {
+        "action": "click",
+        "selector": "[data-testid='detail-add']"
+      },
+      {
+        "action": "open",
+        "path": "/bag"
+      },
+      {
+        "action": "expect",
+        "selector": "[data-testid='bag-line-stoneware-teapot']"
+      }
+    ]
+  }
+]
