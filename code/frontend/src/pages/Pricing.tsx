@@ -101,7 +101,7 @@ export default function Pricing() {
 
       <section className="mt-20 lg:mt-28">
         <div className="flex items-end justify-between gap-8 border-b border-line pb-4">
-          <T k="pages.pricing.menu_title" as="h2" className="max-w-[14ch] text-[length:var(--size-h2)] leading-[1.04] text-ink" />
+          <T k="pages.pricing.menu_title" as="h2" className="text-[length:var(--size-h2)] leading-[1.04] text-ink" />
           <T k="pages.pricing.menu_aside" as="p" className="hidden max-w-[30ch] text-right text-xs leading-snug text-ink-soft md:block" />
         </div>
         <table data-testid="menu-table" className="mt-2 w-full text-sm">
