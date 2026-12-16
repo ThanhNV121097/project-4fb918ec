@@ -638,7 +638,7 @@ This is the first version of the contract (`/v1`); there are no existing consume
 | **Starting accounts are create-only.** AUTH-001 AC-3 says a changed `ADMIN_PASSWORD` never overwrites an existing admin, so a password the owner changes in the console after first start does not take effect; the same rule is applied to `CUSTOMER_*`. If the owner expects the console value to win, AUTH-001 must change. | PM / stakeholder | no |
 | **`POST /v1/auth/sign-in` takes a required `door`** (`CUSTOMER`/`OWNER`) so the owner's form can refuse a customer **without** starting a session, on the one shared endpoint and counter the SRS asks for. The SRS does not name this field. | PM (confirm) | no |
 | The frontend computes the reviews average and "most booked" from list reads (≤100 rows each); fine for a small spa, a second look if reviews pass 100. | TL | no |
-| The two screens of the owner who phones in a booking: the owner cannot add one (BOOK-001 point 7); accepted in the SRS. | stakeholder | no |
+| The owner cannot add a booking for a guest who phones (BOOK-001 point 7: `POST /v1/bookings` is a customer's alone); accepted in the SRS. | stakeholder | no |
 
 ## 10. Traceability — requirement → endpoint
 
