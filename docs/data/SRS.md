@@ -236,7 +236,7 @@ Behaviour:
 | AC-1 | A fresh deployment | `GET /v1/bookings` as the owner | `total` is 0 |
 | AC-2 | No session | `POST /v1/bookings` | 401 |
 | AC-3 | A customer | 20 bookings are added in an hour (each valid) | All are accepted; the 21st answers 429 |
-| AC-4 | The owner | More than 20 bookings are added in an hour | None is refused for the count |
+| AC-4 | The owner's or an admin's session | `POST /v1/bookings` with a valid body, once and then 21 times in an hour | 403 every time and no booking is saved; the count never answers 429 |
 | AC-5 | A customer | `PUT` or `DELETE` on `/v1/bookings/<id>` | 403 |
 | AC-6 | A customer's request sets `status` to `completed` and `price` to 1 | It is added | The stored status and price are the server's (BOOK-001), not the request's |
 
