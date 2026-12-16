@@ -146,7 +146,7 @@ Behaviour:
 
 Behaviour:
 
-1. `POST /v1/<collection>` adds a record; the server makes its id, `created_at`, `updated_at` and `position` (largest + 1). `PUT /v1/<collection>/<id>` changes one; `DELETE /v1/<collection>/<id>` removes one. All answer 401 without a session and 403 for a signed-in customer, for every collection except as DATA-006 states for bookings.
+1. `POST /v1/<collection>` adds a record; the server makes its id, `created_at`, `updated_at` and `position` (largest + 1). `PUT /v1/<collection>/<id>` changes one; `DELETE /v1/<collection>/<id>` removes one. All answer 401 without a session and 403 for a signed-in customer, for every collection except as DATA-006 states for bookings. For `bookings` only `PUT` and `DELETE` belong to the owner and admins: `POST /v1/bookings` is a customer's alone and answers 403 to an owner or admin session (BOOK-001 rule 7), so the owner never adds a booking and the Bookings list has no "Add".
 2. A write that names a field the schema does not hold, or sends a text longer than its `max`, or leaves a required field empty, or sends a value of the wrong type, answers 422 and names the field; nothing is saved.
 3. Read-only fields (`reference`, `end`, `price` and `placed_at` of a booking, and `updated_at`) are kept as stored: a value sent for them is ignored, not refused, so the management form can send the whole record back.
 4. Every successful write stamps `updated_at` with the moment of the write.
