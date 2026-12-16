@@ -476,6 +476,7 @@
       "email": "Email",
       "error": "Check your email address and password.",
       "error_email": "Enter a valid email address.",
+      "error_long": "Your password is too long. Please use a shorter one.",
       "error_name": "Enter your name.",
       "error_network_in": "We could not sign you in. Please try again.",
       "error_network_up": "We could not create your account. Please try again.",
