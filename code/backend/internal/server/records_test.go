@@ -142,7 +142,7 @@ func (a answer) code() string {
 
 func (s *site) call(method, path, role, body string) answer {
 	s.t.Helper()
-	var rd io.Reader
+	var rd io.Reader = http.NoBody // a server always hands a handler a body
 	if body != "" {
 		rd = strings.NewReader(body)
 	}
