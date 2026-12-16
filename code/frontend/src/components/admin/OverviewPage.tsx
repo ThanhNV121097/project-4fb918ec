@@ -33,18 +33,23 @@ export interface StatSpec {
   to?: string;
 }
 
-export default function OverviewPage({ title, nav, brand, stats, panels = [], actions, children }: {
+export default function OverviewPage({ title, intro, nav, brand, stats, panels = [], actions, children }: {
   title: string;
+  /** One or two sentences, from content.json, saying what is on this screen. It
+   *  does not wait for any data, so the first screen reads before the figures. */
+  intro?: string;
   nav: readonly NavGroup[];
   brand?: React.ReactNode;
   stats: readonly StatSpec[];
-  /** What is waiting: a short table, a list of recent things. */
-  panels?: readonly { title: string; content: React.ReactNode }[];
+  /** What is waiting: a short table, a list of recent things. `description` is
+   *  the sentence under the panel's title. */
+  panels?: readonly { title: string; description?: string; content: React.ReactNode }[];
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <DashboardLayout title={title} nav={nav} brand={brand} actions={actions}>
+      {intro && <p className="max-w-[60ch] text-sm leading-relaxed text-ink-soft">{intro}</p>}
       {stats.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
@@ -53,7 +58,7 @@ export default function OverviewPage({ title, nav, brand, stats, panels = [], ac
         </div>
       )}
       {panels.map((p) => (
-        <Panel key={p.title} title={p.title}>{p.content}</Panel>
+        <Panel key={p.title} title={p.title} description={p.description}>{p.content}</Panel>
       ))}
       {children}
     </DashboardLayout>
