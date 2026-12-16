@@ -32,7 +32,7 @@ export default function About() {
 
       <section className="relative mx-[calc(var(--gutter)*-1)] mt-8 flex min-h-[30rem] items-center justify-center overflow-hidden bg-[var(--photo-deep)] text-[var(--on-photo)] md:justify-start md:px-[calc(var(--gutter)+4rem)]">
         {image && <Picture src={image} alt="" loading="eager" motion="parallax" width={1800} height={900} className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="relative flex h-[22rem] w-[78%] max-w-[24rem] flex-col justify-between border border-[var(--frame)] bg-[var(--frame-fill)] p-5 backdrop-blur-[3px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)]">
+        <div className="relative flex h-[22rem] w-[78%] max-w-[24rem] flex-col justify-between border border-[var(--frame)] bg-[image:var(--frame-wash)] p-5 backdrop-blur-[2px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)]">
           <T k="pages.about.frame_title" className="max-w-[9ch] text-3xl leading-[1.02] tracking-tight" />
           <span className="flex items-end justify-between gap-4 border-t border-[var(--frame)] pt-3 text-xs">
             <span><T k="pages.about.frame_left" className="block font-normal" /><span className="font-medium tabular-nums">{team.total}</span></span>
