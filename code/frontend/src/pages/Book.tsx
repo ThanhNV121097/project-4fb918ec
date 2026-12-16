@@ -203,12 +203,17 @@ function KindGroup({ kind, list, chosen, patch }: { kind: Category; list: readon
   );
 }
 
+/** Three across only when the tiles fill the rows; otherwise two, with an odd last tile taking the whole row. */
+function columnsOf(tiles: number): string {
+  return tiles % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2";
+}
+
 function TherapistStep({ c, patch }: { c: Choice; patch: Patch }) {
   const person = c.assigned ?? c.picked;
   return (
     <StepRow n={2} title={useContent("pages.book.step_therapist")} done={c.treatment ? (person ? shortName(person.name) : <T k="pages.book.any" />) : null}>
       {!c.treatment ? <T k="pages.book.first_treatment" as="p" className="text-sm text-ink-soft" /> : (
-        <div role="radiogroup" aria-label="Therapist" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="radiogroup" aria-label="Therapist" className={`grid gap-2 ${columnsOf(c.who.length + 1)}`}>
           <Person on={!c.picked} onPick={() => patch({ therapist: "", time: "" })} testid="who-any" tint="bg-[var(--accent-soft)]"
             letter={<Icon name="people" size={20} />} name={<T k="pages.book.any" />} role={<T k="pages.book.any_line" />} />
           {c.who.map((p) => (
