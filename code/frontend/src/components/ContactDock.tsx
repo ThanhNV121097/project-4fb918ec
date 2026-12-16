@@ -36,7 +36,7 @@ export default function ContactDock() {
       {tel && (
         <a href={`tel:${tel}`} aria-label={callLabel}
           className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-lg">
-          <Icon name="phone" />
+          <Icon name="phone" size={26} />
         </a>
       )}
     </div>
