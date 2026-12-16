@@ -101,7 +101,7 @@ describe("free start times", () => {
     expect(free).not.toContain("10:00");
     expect(free).not.toContain("11:00");
     expect(free).toContain("11:30");
-    expect(free).toContain("08:00" > "09:00" ? "08:00" : "09:00".replace("09:00", "11:30"));
+    expect(free).toContain("16:00");
   });
 
   it("does not count a cancelled booking", () => {
