@@ -159,7 +159,7 @@ Behaviour:
 | AC-10 | The detail treatment | The visitor presses "Book this treatment" | The browser opens `/book?treatment=<that treatment's id>` |
 | AC-11 | A treatment that is neither a favourite nor the detail treatment | The visitor reads the row of cards | A card with picture, name, price and lengths is present and links to its page |
 | AC-12 | The page loads | A screen reader reads the page | The hidden heading is the page's one `h1` |
-| AC-13 | Exactly one bookable favourite treatment | The home page loads | The hero shows one framed photograph with that treatment's name, kind of care and "From" price, linking to its page; "Most booked this season" shows one card |
+| AC-13 | Three favourites, the first of which is not bookable (a draft) | The home page loads | The hero shows the next two bookable favourites, in order, and not the draft |
 
 **Failure, boundary and permission behaviour**
 
