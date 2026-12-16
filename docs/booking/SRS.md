@@ -300,7 +300,7 @@ Behaviour:
 2. "Coming up" with a count lists the customer's own Waiting and Confirmed bookings whose time has not passed, soonest first. Each card shows a calendar tile (weekday, month, day), the treatment's name, "<start>–<end> · <minutes> min · <therapist>", "<reference> · <price> to pay at the spa", a "View" link to `/booking/<id>`, and either the "Cancel" button or the too-late line (BOOK-005).
 3. With nothing coming up: "Nothing booked yet." and "Pick a treatment, a therapist and a time. It takes about two minutes." with a "Book a treatment" button to `/book`.
 4. "Book again" shows up to four favourite treatments as cards.
-5. "Earlier visits" is shown only when the customer has any: a table (When, Treatment, Therapist from 768px, Status, Price) of every other booking, newest first, with the status Completed, Cancelled, Missed (No-show), or Waiting/Confirmed for a time that passed unanswered.
+5. "Earlier visits" is shown only when the customer has any: a table (When, Treatment, Therapist from 768px, Status, Price) of every other booking, newest first, with the status Completed, Cancelled, Missed (No-show), or Waiting/Confirmed for a time that passed before the owner marked it. A past Waiting booking reads "Waiting" and a past Confirmed one reads "Confirmed" (the design's own status words, no new label), until the owner marks it Completed or No-show.
 6. The page reads the customer's own bookings only, page by page until all are loaded; the server matches them on the account (DATA-007). A customer never sees another customer's booking.
 
 **Acceptance criteria**
