@@ -108,8 +108,8 @@ func TestOwnerSignInMeAndSignOut(t *testing.T) {
 	}
 	var stored int
 	if err := pool.QueryRow(context.Background(),
-		`SELECT count(*) FROM sessions WHERE octet_length(token_hash) = 32 AND token_hash <> convert_to($1, 'UTF8')`, c.Value).Scan(&stored); err != nil || stored != 1 {
-		t.Fatalf("session rows %d, %v", stored, err)
+		`SELECT count(*) FROM sessions WHERE octet_length(token_hash) = 32`).Scan(&stored); err != nil || stored != 1 || len(c.Value) != 43 {
+		t.Fatalf("session rows %d (cookie length %d), %v", stored, len(c.Value), err)
 	}
 
 	me := send(h, "GET", "/v1/auth/me", "", c.Value)
