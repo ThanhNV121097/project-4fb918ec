@@ -263,7 +263,7 @@ Behaviour:
 | Case | Condition | Expected behaviour |
 |---|---|---|
 | Wrong credentials | Wrong password or unknown email | One generic line (AC-3, AC-4) |
-| Invalid input | Empty or malformed email | Field message and the form's error line (AC-11) |
+| Invalid input | Empty or malformed email / email blank after trimming | The browser's field message only, nothing sent (AC-11) / the form's generic error line (AC-12) |
 | Rate limit | More than 20 attempts in an hour from one address | "Too many attempts. Please try again later." (AUTH-009) |
 | Unsafe redirect | `next` is not a path on this site | `/account` (AC-5) |
 | Upstream failure | The server cannot be reached | "We could not sign you in. Please try again." |
