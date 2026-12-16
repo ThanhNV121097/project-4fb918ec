@@ -91,6 +91,7 @@ Behaviour:
 | Case | Condition | Expected behaviour |
 |---|---|---|
 | Not permitted | No session | The page shows "Sign in to confirm"; the server answers 401 (AC-4, AC-20) |
+| Not permitted | Owner or admin session | The page's button is disabled with the customer-account line; the server answers 403 (AC-25, AC-26) |
 | Conflict | Time taken while the page was open, or a refused choice | 409; "Somebody has just taken that time. Please choose another."; free times refresh (AC-21) |
 | Invalid input | Missing or too long name, phone or note; unknown field; a treatment, therapist or day that does not exist | 422 naming the field |
 | Boundary | A booking that ends exactly at closing or at the end of the shift; a day exactly days-ahead away; a start exactly lead-time away | Accepted |
