@@ -1,224 +1,268 @@
 {
-  "site": {
-    "name": "Sample & Co.",
-    "logo": "",
-    "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time.",
-    "locale": "vi-VN"
+  "book": {
+    "minutes": "min",
+    "more_days": "Show more days",
+    "not_yet": "Not chosen yet",
+    "pay_note": "Nothing is paid online.",
+    "summary_empty": "Your booking will appear here as you choose.",
+    "total": "To pay at the spa"
   },
-  "nav": {
-    "links": [
-      {
-        "label": "Home",
-        "href": "/"
-      },
-      {
-        "label": "Shop",
-        "href": "/shop"
-      },
-      {
-        "label": "Contact",
-        "href": "/contact"
-      }
-    ],
-    "cta": {
-      "label": "Shop",
-      "href": "/shop"
-    },
-    "menu": {
-      "open": "Open menu",
-      "close": "Close menu"
-    }
-  },
-  "header": {
-    "left": "A short range, chosen one at a time",
-    "right": "For the kitchen, the house and the desk",
-    "account": "Shop sign-in",
-    "bag": "Bag"
-  },
-  "hero": {
-    "headline": "Sample & Co. — a short range, chosen one at a time",
-    "kind": "Kind",
-    "price": "Price",
-    "images": [
-      "",
-      ""
-    ]
-  },
-  "home": {
-    "story": {
-      "title": "Made to be used. Chosen to last.",
-      "line": "We keep the range short on purpose. Every one of these is something we use ourselves — and if we would not, it is not here.",
-      "images": [
-        "",
-        ""
-      ]
-    },
-    "best": {
-      "title": "Shop our best sellers",
-      "more": "See everything"
-    },
-    "mosaic": {
-      "title": "In use, every day",
-      "aside": "How the things on this shelf look after a year of mornings.",
-      "line": "Nothing here is for show. These are photographs of the range at work.",
-      "images": [
-        "",
-        "",
-        ""
-      ]
-    },
-    "detail": {
-      "title": "One thing, closely",
-      "image": ""
-    }
-  },
-  "footer": {
-    "line": "A short range, chosen one at a time, and sent the next working day.",
-    "departments": "Shop",
-    "help": "Help",
-    "contact": "Contact us",
-    "bag": "Your bag",
-    "admin": "Shop sign-in",
-    "image": ""
-  },
-  "credits": {
-    "label": "Photos"
+  "card": {
+    "book": "Book",
+    "from": "From"
   },
   "contact": {
-    "heading": "Ask us anything",
-    "phone": "",
-    "zalo": "",
-    "email": "",
-    "address": "",
-    "hours": "",
+    "address": "25 An Thượng 2, Ngũ Hành Sơn, Đà Nẵng",
     "dock": {
       "call": "Call us",
       "zalo": "Message us on Zalo"
     },
+    "email": "hello@sentrangspa.vn",
     "form": {
-      "name": "Your name",
-      "reply_to": "Phone or email",
+      "fields": {
+        "treatment": "Treatment you are asking about (optional)"
+      },
       "message": "Your message",
+      "name": "Your name",
+      "offline": "This form is not connected yet. Call or message us instead.",
+      "reply_to": "Phone or email",
       "send": "Send",
       "sending": "Sending…",
-      "sent": "Thank you — we have your message and will answer soon.",
-      "offline": "This form is not connected yet — call or message us instead.",
-      "fields": {
-        "address": "Where to deliver"
-      }
+      "sent": "Thank you. We have your message and will answer soon."
+    },
+    "hours": "Every day, 9:00–21:00",
+    "phone": "0905 123 456",
+    "zalo": "0905 123 456"
+  },
+  "credits": {
+    "label": "Photos"
+  },
+  "footer": {
+    "about": "About us",
+    "admin": "Staff sign-in",
+    "all": "All treatments",
+    "book": "Book a treatment",
+    "cancellation": "Cancelling a booking",
+    "contact": "Contact",
+    "gallery": "Gallery",
+    "image": "/images/home-footer.webp",
+    "kinds": "Treatments",
+    "line": "A small spa in An Thượng, Đà Nẵng. Book a treatment, a therapist and a time online; pay at the spa.",
+    "pricing": "Plans and prices",
+    "privacy": "Privacy",
+    "rules": "Good to know",
+    "schedule": "This week",
+    "site": "The spa",
+    "terms": "Terms of booking",
+    "visit": "Visit us"
+  },
+  "header": {
+    "account": "Your account",
+    "book": "Book",
+    "left": "A small spa by Mỹ Khê beach",
+    "right": "Facials, massage and herbal rituals. Open every day, 9:00–21:00",
+    "sign_in": "Sign in",
+    "zalo": "Message us on Zalo"
+  },
+  "hero": {
+    "headline": "Sen Trắng Spa — facials, massage and herbal rituals in Đà Nẵng",
+    "images": [
+      "",
+      ""
+    ],
+    "kind": "Care",
+    "price": "From"
+  },
+  "home": {
+    "best": {
+      "more": "See every treatment",
+      "title": "Most booked this season"
+    },
+    "detail": {
+      "book": "Book this treatment",
+      "cancel": "Cancelling",
+      "cancel_before": "Free until",
+      "cancel_hours": "hours before you start",
+      "herbs": "What is in it",
+      "image": "/images/home-detail.webp",
+      "line": "Long strokes, warm oil and pressure you set yourself. A good first hour with us.",
+      "steps": "The steps",
+      "title": "Start with this one."
+    },
+    "facts": {
+      "menu": "treatments",
+      "reviews": "guest reviews, average",
+      "team": "therapists"
+    },
+    "minutes": "min",
+    "mosaic": {
+      "aside": "Warm towels, kitchen herbs, and hands that know what they are doing.",
+      "line": "A few pictures of the work. The whole set is in the gallery.",
+      "title": "Inside the room"
+    },
+    "story": {
+      "images": [
+        "/images/home-story-1.webp",
+        "/images/home-story-2.webp"
+      ],
+      "line": "Sen Trắng opened in 2019 on An Thượng 2, near Mỹ Khê beach. We kept it small on purpose: a menu you can read in a minute, herbs boiled the way they have always been, and time enough for each guest.",
+      "title": "Six pairs of hands, one short menu."
     }
   },
-  "pages": {
-    "home": {
-      "title": "Sample & Co.",
-      "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time."
-    },
-    "shop": {
-      "title": "Shop",
-      "description": "Everything in the shop, by department.",
-      "heading": "All departments",
-      "crumb": "Shop",
-      "count": "products",
-      "count_one": "product",
-      "filter_department": "Department",
-      "clear": "Show everything",
-      "empty": "Nothing in the shop matches that.",
-      "searching": "Results for",
-      "previous": "Previous",
-      "next": "Next"
-    },
-    "product": {
-      "missing": "That is not in the shop any more.",
-      "back": "Back to the shop",
-      "option": "Choose",
-      "quantity": "Quantity",
-      "add": "Add to bag",
-      "added": "In your bag",
-      "in_stock": "In stock",
-      "low": "Only a few left",
-      "out": "Out of stock",
-      "saved": "You save",
-      "delivery": "Sent the next working day",
-      "returns": "Fourteen days to send it back",
-      "tab_about": "About it",
-      "tab_details": "Details",
-      "tab_care": "Care",
-      "spec_department": "Department",
-      "spec_material": "Made of",
-      "spec_options": "Comes in",
-      "related": "More from this department"
-    },
-    "bag": {
-      "title": "Your bag",
-      "description": "What you have chosen.",
-      "heading": "Your bag",
-      "empty": "Nothing in your bag yet.",
-      "browse": "See the shop",
-      "total": "Total",
-      "checkout": "Check out",
-      "remove": "Remove",
-      "drawer_pay": "Check out"
-    },
-    "checkout": {
-      "title": "Check out",
-      "description": "Tell us where to send it.",
-      "heading": "Check out",
-      "lead": "Send your order and we confirm it by message, with the delivery charge. Nothing is charged on this page.",
-      "summary": "Your order",
-      "total": "Total",
-      "empty": "Your bag is empty."
-    },
-    "contact": {
-      "title": "Contact",
-      "description": "How to reach the shop.",
-      "lead": "Message us about an order, a product or a return. We answer the same day.",
-      "phone": "Phone",
-      "email": "Email",
-      "address": "Find us",
-      "hours": "Open"
-    },
-    "admin": {
-      "nav": {
-        "overview": "Overview",
-        "catalogue": "Catalogue",
-        "products": "Products",
-        "kinds": "Departments"
+  "nav": {
+    "links": [
+      {
+        "href": "/treatments",
+        "label": "Treatments"
       },
-      "overview": {
-        "title": "Overview",
-        "products": "Products",
-        "drafts": "still in draft",
-        "kinds": "Departments",
-        "low": "Running low",
-        "low_note": "under ten left",
-        "worth": "Stock on the shelf",
-        "worth_note": "at the prices shown",
-        "low_title": "Running low",
-        "low_none": "Nothing is running low.",
-        "col_product": "Product",
-        "col_kind": "Department",
-        "col_stock": "In stock"
+      {
+        "href": "/pricing",
+        "label": "Pricing"
       },
-      "products": {
-        "title": "Products",
-        "search": "Search by name",
-        "status": "Status",
-        "live": "Live",
-        "draft": "Draft"
+      {
+        "href": "/schedule",
+        "label": "Schedule"
       },
-      "kinds": {
-        "title": "Departments"
+      {
+        "href": "/about",
+        "label": "About"
       },
-      "signin": {
-        "title": "Welcome back",
-        "description": "Sign in to run the shop.",
-        "note": "Ask the shop's owner for an account."
+      {
+        "href": "/gallery",
+        "label": "Gallery"
+      },
+      {
+        "href": "/contact",
+        "label": "Contact"
       }
+    ],
+    "menu": {
+      "close": "Close menu",
+      "open": "Open menu"
     }
   },
   "notFound": {
-    "title": "This page is not here",
-    "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
-    "home": "Back to the home page"
+    "home": "Back to the home page",
+    "lede": "The address may be mistyped, or the page has moved. The menu and the booking page are where they were.",
+    "title": "This page is not here"
+  },
+  "pages": {
+    "admin": {
+      "kinds": {
+        "title": "Departments"
+      },
+      "nav": {
+        "catalogue": "Catalogue",
+        "kinds": "Departments",
+        "overview": "Overview",
+        "products": "Products"
+      },
+      "overview": {
+        "col_kind": "Department",
+        "col_product": "Product",
+        "col_stock": "In stock",
+        "drafts": "still in draft",
+        "kinds": "Departments",
+        "low": "Running low",
+        "low_none": "Nothing is running low.",
+        "low_note": "under ten left",
+        "low_title": "Running low",
+        "products": "Products",
+        "title": "Overview",
+        "worth": "Stock on the shelf",
+        "worth_note": "at the prices shown"
+      },
+      "products": {
+        "draft": "Draft",
+        "live": "Live",
+        "search": "Search by name",
+        "status": "Status",
+        "title": "Products"
+      },
+      "signin": {
+        "description": "Sign in to run the shop.",
+        "note": "Ask the shop's owner for an account.",
+        "title": "Welcome back"
+      }
+    },
+    "bag": {
+      "browse": "See the shop",
+      "checkout": "Check out",
+      "description": "What you have chosen.",
+      "drawer_pay": "Check out",
+      "empty": "Nothing in your bag yet.",
+      "heading": "Your bag",
+      "remove": "Remove",
+      "title": "Your bag",
+      "total": "Total"
+    },
+    "checkout": {
+      "description": "Tell us where to send it.",
+      "empty": "Your bag is empty.",
+      "heading": "Check out",
+      "lead": "Send your order and we confirm it by message, with the delivery charge. Nothing is charged on this page.",
+      "summary": "Your order",
+      "title": "Check out",
+      "total": "Total"
+    },
+    "contact": {
+      "address": "Find us",
+      "description": "How to reach the shop.",
+      "email": "Email",
+      "hours": "Open",
+      "lead": "Message us about an order, a product or a return. We answer the same day.",
+      "phone": "Phone",
+      "title": "Contact"
+    },
+    "home": {
+      "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time.",
+      "title": "Sample \u0026 Co."
+    },
+    "product": {
+      "add": "Add to bag",
+      "added": "In your bag",
+      "back": "Back to the shop",
+      "delivery": "Sent the next working day",
+      "in_stock": "In stock",
+      "low": "Only a few left",
+      "missing": "That is not in the shop any more.",
+      "option": "Choose",
+      "out": "Out of stock",
+      "quantity": "Quantity",
+      "related": "More from this department",
+      "returns": "Fourteen days to send it back",
+      "saved": "You save",
+      "spec_department": "Department",
+      "spec_material": "Made of",
+      "spec_options": "Comes in",
+      "tab_about": "About it",
+      "tab_care": "Care",
+      "tab_details": "Details"
+    },
+    "shop": {
+      "clear": "Show everything",
+      "count": "products",
+      "count_one": "product",
+      "crumb": "Shop",
+      "description": "Everything in the shop, by department.",
+      "empty": "Nothing in the shop matches that.",
+      "filter_department": "Department",
+      "heading": "All departments",
+      "next": "Next",
+      "previous": "Previous",
+      "searching": "Results for",
+      "title": "Shop"
+    }
+  },
+  "site": {
+    "description": "A small spa in An Thượng, near Mỹ Khê beach: facials, body massage, herbal hair wash and Vietnamese herbal rituals. Pick a treatment, a therapist and a time, and book online.",
+    "locale": "vi-VN",
+    "logo": "",
+    "name": "Sen Trắng Spa",
+    "soon": "Coming soon"
+  },
+  "team": {
+    "book": "Book with them",
+    "since": "Since"
   }
 }
