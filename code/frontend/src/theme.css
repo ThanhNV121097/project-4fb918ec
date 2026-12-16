@@ -120,6 +120,7 @@
      subject shows, and deeper at its top and foot, where the words sit: the
      contrast is made where the letters are, not by veiling the picture. */
   --frame-fill: rgba(24, 18, 14, 0.22);
+  --frame-solid: rgba(24, 18, 14, 0.82);
   --frame-wash: linear-gradient(to bottom, rgba(24, 18, 14, 0.7) 0%, rgba(24, 18, 14, 0.55) 28%, rgba(24, 18, 14, 0.2) 50%, rgba(24, 18, 14, 0.2) 66%, rgba(24, 18, 14, 0.62) 84%, rgba(24, 18, 14, 0.72) 100%);
   --frame-shadow: rgba(30, 24, 20, 0.9);
 }
