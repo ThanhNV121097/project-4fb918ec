@@ -102,7 +102,7 @@ export default function Book() {
           <TimeStep c={c} patch={patch} />
           <YouStep session={session} next={next} guest={guest} setGuest={setGuest} />
         </ol>
-        <aside className="lg:sticky lg:top-6 lg:self-start" aria-label="Your booking">
+        <aside className="lg:sticky lg:top-6 lg:mt-8 lg:self-start" aria-label="Your booking">
           <BookingSummary treatment={c.treatment} kind={kinds.find((k) => k.id === c.treatment?.category)?.name} minutes={c.minutes || 60}
             therapist={who(c)} date={c.date || undefined} start={c.start || undefined} price={c.treatment ? c.price : undefined}>
             {problem && <T k="pages.book.taken" as="p" className="mb-3 rounded bg-surface px-4 py-3 text-sm text-ink" />}
