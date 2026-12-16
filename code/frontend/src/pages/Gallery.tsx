@@ -67,7 +67,7 @@ export default function Gallery() {
                 {row.map((g, i) => (
                   <figure key={g.id} data-record={`gallery:${g.id}`} className={`relative min-w-0 ${widths[Math.min(i, widths.length - 1)]} md:h-full`}>
                     <Picture src={g.image} alt={g.caption ?? ""} width={1400} height={1000} className="aspect-[4/3] w-full object-cover md:aspect-auto md:h-full" />
-                    {g.caption && <figcaption className="mt-2 text-xs text-ink-soft md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:bg-gradient-to-t md:from-[var(--frame-shadow)] md:to-transparent md:p-4 md:pt-12 md:text-[var(--on-photo)]">{g.caption}</figcaption>}
+                    {g.caption && <figcaption className="mt-2 text-xs text-ink-soft md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:bg-linear-to-t md:from-[var(--frame-shadow)] md:to-transparent md:p-4 md:pt-12 md:text-[var(--on-photo)]">{g.caption}</figcaption>}
                   </figure>
                 ))}
               </div>
