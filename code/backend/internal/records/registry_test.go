@@ -204,7 +204,7 @@ func TestAWordTheSchemaDoesNotHoldIsRefusedAndNamed(t *testing.T) {
 	} {
 		_, err := plan(t, "treatments", query)
 		if err == nil || !strings.Contains(err.Error(), "VALIDATION_FAILED") {
-			t.Fatalf("%s: err = %v", query, err)
+			t.Fatalf("%s should be refused naming %s: err = %v", query, field, err)
 		}
 	}
 	_, err := plan(t, "treatments", "nonsense=1&sort=colour")
