@@ -223,7 +223,7 @@ Behaviour:
 
 Behaviour:
 
-1. The `bookings` table starts empty (DATA-001); bookings reach it only through the booking endpoint (BOOK-001) and the owner's writes.
+1. The `bookings` table starts empty (DATA-001); bookings reach it only through the booking endpoint (BOOK-001), which only a customer may call; the owner's writes on it are changes and deletions, never additions.
 2. The booking page requires an account to confirm a booking, so no booking is added by a caller with no session: `POST /v1/bookings` without a session answers 401. (The general rule for collections that visitors add to without an account — an add without a session, rate-limited to 20 an hour — is not used: no collection of this site is added to without an account. The contact form's messages go to Agent Team.)
 3. A signed-in customer may add at most 20 bookings an hour; the 21st answers 429. The owner's adds are never limited.
 4. The server sets everything a visitor must not choose: reference, status, end, price, placed_at, the customer's email and account, and the timestamps (BOOK-001).
