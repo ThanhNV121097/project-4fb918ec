@@ -44,7 +44,8 @@ Check: fetch_url
 **When**: a row is inserted directly into `treatments` with a 61-character name, then one with a 60-character name, through SQL and not through the API
 **Then**: the 61-character insert fails with a CHECK violation and no row is stored; the 60-character insert succeeds
 Traces: SC-5 (DATA-001 AC-5)
-Check: manual — the case needs a direct SQL insert, which no listed instrument runs. The `_test.go` that performs both inserts, run through `run_tests`, is the instrument; until that test exists this case is UNVERIFIED. The API-level refusal is SC-28.
+Check: manual
+Why manual: the case needs a direct SQL insert, which no listed instrument runs. A `_test.go` that performs both inserts, run through `run_tests`, is the instrument; until that test exists this case is UNVERIFIED. The API-level refusal is SC-28.
 
 **Scenario**: A seeded record's `updated_at` equals the file's value
 **Given**: a fresh seeded database
