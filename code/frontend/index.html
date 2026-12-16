@@ -13,9 +13,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" />
+    <!-- What a visitor sees while the script loads: the name and one line, in the
+         site's own tokens, so a slow first load is never a blank page. React
+         replaces it when the page mounts. -->
+    <style>
+      .boot { box-sizing: border-box; min-height: 100svh; max-width: var(--page); margin: 0 auto; padding: 24px var(--gutter); color: var(--ink); font-family: var(--font-body), system-ui, sans-serif; }
+      .boot p { margin: 0; }
+      .boot-name { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.04em; }
+      .boot-line { margin-top: 8px; font-size: 0.875rem; color: var(--ink-soft); }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot">
+        <p class="boot-name">Sen Trắng Spa</p>
+        <p class="boot-line">Facials, massage and herbal rituals in Đà Nẵng. Open every day, 9:00–21:00.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
