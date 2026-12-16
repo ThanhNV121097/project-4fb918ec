@@ -261,6 +261,7 @@
         "col_who": "Therapist",
         "coming": "Still to come",
         "next": "Next bookings",
+        "on_shift": "On shift today",
         "team": "Therapists working",
         "title": "Overview",
         "today": "Today",
@@ -549,6 +550,14 @@
         {
           "body": "The owner, the admins and the therapist you booked. Nobody else.",
           "heading": "Who sees it"
+        },
+        {
+          "body": "Your browser keeps a small note so you stay signed in. Signing out removes it. We do not run advertising or tracking cookies.",
+          "heading": "Staying signed in"
+        },
+        {
+          "body": "Bookings are kept for two years so we can answer questions about a past visit. If you ask us to delete your account, we remove it within 30 days.",
+          "heading": "How long we keep it"
         },
         {
           "body": "Ask by email or phone and we will show you what we hold, correct it or delete it. Cancelled bookings are kept for our records without your note.",
