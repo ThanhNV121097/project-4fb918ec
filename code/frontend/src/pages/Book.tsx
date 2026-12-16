@@ -188,7 +188,7 @@ function KindGroup({ kind, list, chosen, patch }: { kind: Category; list: readon
           <button key={t.id} type="button" role="radio" aria-checked={t.id === chosen} data-testid={`pick-${t.id}`}
             onClick={() => patch({ treatment: t.id, minutes: "", time: "" })}
             className={`flex items-center gap-3 rounded-[var(--radius-sm)] border p-2 text-left transition-colors ${t.id === chosen ? "border-ink bg-surface" : "border-line hover:border-ink"}`}>
-            <span className={`block w-12 shrink-0 rounded-[var(--radius-sm)] ${tintOf(t.id)} [--product-ground:transparent]`}>
+            <span className={`block w-12 shrink-0 rounded-[var(--radius-sm)] ${tintOf(t.id, t.tint)} [--product-ground:transparent]`}>
               <ProductImage src={t.image} alt="" aspect="4/5" className="rounded-[var(--radius-sm)]" sizes="48px" />
             </span>
             <span className="min-w-0 flex-1">
