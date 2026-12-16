@@ -332,6 +332,7 @@
       }
     },
     "book": {
+      "admin_only": "Bookings are made from a customer account. Sign in as a customer to book.",
       "any": "Any available",
       "any_line": "Whoever is free at that time",
       "aside": "Pay at the spa, after your treatment.",
@@ -340,6 +341,7 @@
       "confirm": "Confirm booking",
       "confirm_sign_in": "Sign in to confirm",
       "description": "Choose a treatment, a therapist and a free time, and book it. Pay at the spa after your treatment.",
+      "failed": "We could not save your booking. Please try again, or call us.",
       "first_treatment": "Choose a treatment first.",
       "heading": "Book a treatment",
       "length": "Length",
@@ -358,7 +360,8 @@
       "step_treatment": "Choose a treatment",
       "step_you": "Your details",
       "taken": "Somebody has just taken that time. Please choose another.",
-      "title": "Book a treatment"
+      "title": "Book a treatment",
+      "too_many": "Too many attempts. Please try again later."
     },
     "booking": {
       "ask": "Who to ask",
