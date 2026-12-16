@@ -194,7 +194,7 @@ Behaviour:
 | AC-6 | A filter that matches nothing | The visitor reads the page | "Nothing on the menu matches that." and "Show everything" appear; pressing the button restores the full list |
 | AC-7 | More than twelve matches | The visitor presses "Show more" | Up to twelve further cards are added |
 | AC-8 | Any state | The visitor reads under the cards | "Not sure what you need?", its line and "Ask us" to `/contact` are present |
-| AC-9 | The first card's "Book" price | The visitor presses a card | The browser opens that treatment's page |
+| AC-9 | A treatment card | The visitor presses it | The browser opens that treatment's page |
 
 **Failure, boundary and permission behaviour**
 
