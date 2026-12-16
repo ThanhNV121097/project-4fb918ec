@@ -94,7 +94,7 @@ export default function AuthPage({ mode }: { mode: "in" | "up" }) {
             </AccentButton>
             <p className="text-sm text-ink-soft">
               <T k={`pages.${key}.other`} />{" "}
-              <Link to={other} data-testid="auth-switch" className="font-medium text-ink underline underline-offset-4"><T k={`pages.${key}.other_link`} /></Link>
+              <Link to={other} data-testid="auth-switch" className="inline-flex items-center gap-1.5 font-medium text-ink underline underline-offset-4"><Icon name={mode === "in" ? "account" : "login"} size={14} /><T k={`pages.${key}.other_link`} /></Link>
             </p>
           </form>
         )}
