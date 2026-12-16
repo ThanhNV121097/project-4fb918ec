@@ -36,7 +36,7 @@ export default function About() {
           <T k="pages.about.frame_title" className="max-w-[9ch] text-3xl leading-[1.02] tracking-tight" />
           <span className="flex items-end justify-between gap-4 border-t border-[var(--frame)] pt-3 text-xs">
             <span><T k="pages.about.frame_left" className="block font-normal" /><span className="font-medium tabular-nums">{team.total}</span></span>
-            <span className="text-right"><T k="pages.about.frame_right" className="block font-normal" /><span className="font-medium tabular-nums">2019</span></span>
+            <span className="text-right"><T k="pages.about.frame_right" className="block font-normal" /><T k="pages.about.frame_year" className="font-medium tabular-nums" /></span>
           </span>
         </div>
       </section>
