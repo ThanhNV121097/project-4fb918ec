@@ -164,6 +164,41 @@ func get(ctx context.Context, q Querier, c *Collection, id string, lock bool) (R
 	return c.record(d), nil
 }
 
+// GetOwned is one record of the account userID, or a 404: a record of another
+// account answers exactly as an id that does not exist.
+func (s *Store) GetOwned(ctx context.Context, c *Collection, id, userID string) (Record, error) {
+	var b strings.Builder
+	b.WriteString("SELECT " + c.selectList() + " FROM " + c.Table + ` WHERE "id" = $1 AND "user_id" = $2::uuid`)
+	d := c.dests()
+	if err := s.pool.QueryRow(ctx, b.String(), id, userID).Scan(c.targets(d)...); err != nil {
+		return nil, notFound(err)
+	}
+	return c.record(d), nil
+}
+
+// Fetch is one record read through q, locked FOR UPDATE when lock is set; a
+// record that is not there is a 404.
+func Fetch(ctx context.Context, q Querier, c *Collection, id string, lock bool) (Record, error) {
+	return get(ctx, q, c, id, lock)
+}
+
+// ReturningList is the column list of a RETURNING clause that Read understands.
+func (c *Collection) ReturningList() string { return c.selectList() }
+
+// Read turns one row selected with ReturningList into a record.
+func (c *Collection) Read(row pgx.Row) (Record, error) {
+	d := c.dests()
+	if err := row.Scan(c.targets(d)...); err != nil {
+		return nil, err
+	}
+	return c.record(d), nil
+}
+
+// CheckRefs names every reference of a write that points at a record that is not there.
+func (c *Collection) CheckRefs(ctx context.Context, q Querier, values map[string]any) ([]apikit.Detail, error) {
+	return c.checkRefs(ctx, q, values)
+}
+
 // Exists says whether the id is a record of the collection.
 func (s *Store) Exists(ctx context.Context, c *Collection, id string) (bool, error) {
 	var ok bool

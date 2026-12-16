@@ -12,6 +12,7 @@ import (
 
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/bizclock"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/booking"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/ratelimit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/records"
@@ -27,6 +28,7 @@ const strangersPerHour = 20
 
 type recordsAPI struct {
 	store     *records.Store
+	placed    *booking.Store
 	uploads   upload.Store
 	strangers *ratelimit.Limiter
 }
@@ -34,9 +36,10 @@ type recordsAPI struct {
 // mountRecords serves the schema-driven collections and the picture upload.
 // A literal segment beats {collection}, so /v1/uploads and /v1/files/{name}
 // need no special order; the booking stories add their own fixed paths beside.
-func mountRecords(mux *http.ServeMux, pool *pgxpool.Pool) {
+func mountRecords(mux *http.ServeMux, pool *pgxpool.Pool, placed *booking.Store) {
 	a := &recordsAPI{
 		store:     records.NewStore(pool),
+		placed:    placed,
 		uploads:   upload.FromEnv(),
 		strangers: ratelimit.New(strangersPerHour, time.Hour),
 	}
@@ -85,15 +88,49 @@ func (a *recordsAPI) admin(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// reader decides who may read c. A collection of people's own records is for
+// the owner (every row) and for a customer (their own, matched on the account
+// the session names); a guest is refused before any SQL. own is the account a
+// read is held to, "" for no restriction.
+func reader(w http.ResponseWriter, r *http.Request, c *records.Collection) (own string, ok bool) {
+	if !c.Owned {
+		return "", true
+	}
+	id := principal.From(r.Context())
+	switch id.Role {
+	case principal.RoleAdmin:
+		return "", true
+	case principal.RoleCustomer:
+		return id.UserID, true
+	case "":
+		apikit.Write(w, r, apikit.Unauthenticated())
+	default:
+		apikit.Write(w, r, apikit.E(http.StatusForbidden, apikit.CodeDenied, "You do not have access to this."))
+	}
+	return "", false
+}
+
 func (a *recordsAPI) list(w http.ResponseWriter, r *http.Request) {
 	c, ok := collection(w, r)
 	if !ok {
 		return
 	}
-	plan, e := records.ParsePlan(c, r.URL.Query(), bizclock.Zone())
+	own, ok := reader(w, r, c)
+	if !ok {
+		return
+	}
+	query := r.URL.Query()
+	if own != "" {
+		// Who a customer is comes from the session, never from a filter.
+		query.Del("email")
+	}
+	plan, e := records.ParsePlan(c, query, bizclock.Zone())
 	if e != nil {
 		apikit.Write(w, r, e)
 		return
+	}
+	if own != "" {
+		plan.Own("user_id", own)
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), statementTimeout)
 	defer cancel()
@@ -111,13 +148,23 @@ func (a *recordsAPI) one(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	own, ok := reader(w, r, c)
+	if !ok {
+		return
+	}
 	if r.URL.RawQuery != "" {
 		apikit.Write(w, r, apikit.E(http.StatusBadRequest, apikit.CodeMalformed, "This request takes no query parameters."))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), statementTimeout)
 	defer cancel()
-	rec, err := a.store.Get(ctx, c, r.PathValue("id"))
+	var rec records.Record
+	var err error
+	if own != "" {
+		rec, err = a.store.GetOwned(ctx, c, r.PathValue("id"), own)
+	} else {
+		rec, err = a.store.Get(ctx, c, r.PathValue("id"))
+	}
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -185,7 +232,13 @@ func (a *recordsAPI) change(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rec, err := a.store.Update(ctx, c, id, in)
+	var rec records.Record
+	var err error
+	if c.Name == "bookings" {
+		rec, err = a.placed.Change(ctx, id, in)
+	} else {
+		rec, err = a.store.Update(ctx, c, id, in)
+	}
 	if err != nil {
 		fail(w, r, err)
 		return

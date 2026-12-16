@@ -30,6 +30,18 @@ type Plan struct {
 	Order       string
 }
 
+// Own narrows the plan to the rows of one account, by the uuid in column.
+// The value is the session's, never a request's.
+func (p *Plan) Own(column, userID string) {
+	p.Args = append(p.Args, userID)
+	cond := `"` + column + `" = $` + strconv.Itoa(len(p.Args)) + "::uuid"
+	if p.Where == "" {
+		p.Where = " WHERE " + cond
+	} else {
+		p.Where += " AND " + cond
+	}
+}
+
 var clockRe = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
 type planner struct {
