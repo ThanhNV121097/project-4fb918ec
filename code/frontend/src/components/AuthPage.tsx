@@ -51,7 +51,7 @@ export default function AuthPage({ mode }: { mode: "in" | "up" }) {
     <div className="grid lg:grid-cols-2">
       <div className="relative -mx-[var(--gutter)] flex min-h-[26rem] items-center justify-center overflow-hidden bg-[var(--photo-deep)] text-[var(--on-photo)] lg:mx-0 lg:-ml-[var(--gutter)] lg:min-h-[44rem]">
         {image && <Picture src={image} alt="" loading="eager" width={1100} height={1300} className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="relative flex h-[22rem] w-[78%] max-w-[22rem] flex-col justify-between border border-[var(--frame)] bg-[var(--frame-fill)] p-5 backdrop-blur-[3px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)]">
+        <div className="relative flex h-[22rem] w-[78%] max-w-[22rem] flex-col justify-between border border-[var(--frame)] bg-[image:var(--frame-wash)] p-5 backdrop-blur-[2px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)]">
           <T k="pages.signin.frame_title" className="max-w-[9ch] text-3xl leading-[1.02] tracking-tight" />
           <span className="flex items-end justify-between gap-4 border-t border-[var(--frame)] pt-3 text-xs">
             <span><T k="pages.signin.frame_left" className="block font-normal" /></span>
