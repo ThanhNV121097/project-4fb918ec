@@ -376,7 +376,7 @@
       "form_line": "A question about a treatment, an allergy or a group. We reply as soon as we can.",
       "form_title": "Send us a message",
       "heading": "Contact",
-      "hours": "Open",
+      "hours": "Open:",
       "title": "Contact",
       "zalo": "Message us on Zalo"
     },
@@ -477,7 +477,7 @@
       "length": "Length",
       "min": "min",
       "missing": "That treatment is not on the menu any more.",
-      "open": "Open",
+      "open": "Open:",
       "pay": "Pay at the spa, after your treatment",
       "pay_at_spa": "Pay at the spa",
       "related": "More like this",
