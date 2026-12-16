@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -125,7 +126,7 @@ func (s *Store) List(ctx context.Context, c *Collection, p Plan) ([]Record, int,
 	q.WriteString("SELECT " + c.selectList() + " FROM " + c.Table + p.Where + " ORDER BY " + p.Order)
 	args := append([]any{}, p.Args...)
 	args = append(args, int64(p.Limit), int64(p.Page-1)*int64(p.Limit))
-	q.WriteString(" LIMIT $" + itoa(len(args)-1) + " OFFSET $" + itoa(len(args)))
+	q.WriteString(" LIMIT $" + strconv.Itoa(len(args)-1) + " OFFSET $" + strconv.Itoa(len(args)))
 	rows, err := s.pool.Query(ctx, q.String(), args...)
 	if err != nil {
 		return nil, 0, err
@@ -217,18 +218,4 @@ func referencing(constraint string) string {
 func inUse(kind string) *apikit.Error {
 	return apikit.E(http.StatusConflict, apikit.CodeConflict, "Other records still use this one.",
 		apikit.Detail{Field: kind, Code: "IN_USE", Message: "The " + kind + " that use it must be changed or removed first."})
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var b [20]byte
-	i := len(b)
-	for n > 0 {
-		i--
-		b[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(b[i:])
 }
