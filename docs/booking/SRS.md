@@ -51,6 +51,7 @@ Behaviour:
 6. The Book page shows "Somebody has just taken that time. Please choose another." in the booking tile when the server answers 409; the choices stay, the times shown refresh, and nothing is saved.
 7. A booking can be added by a signed-in customer only, through `POST /v1/bookings`. Without a session the answer is 401; with an owner's or admin's session it is 403 and nothing is saved — the owner and admins never add a booking, so none of rules 3 to 5 is ever applied to them, and the management area has no "Add" for bookings (`data` DATA-009). The owner changes or deletes bookings only (`data` DATA-004). A customer may add at most 20 an hour; the 21st answers 429 (`data` DATA-006 AC-3, and AC-27 here). Checks run in this order: session (401), role (403), rate limit (429), malformed fields (422), choice rules (409).
 8. The guest's name is required (up to 80 characters), the phone is required (up to 30), the note is optional (up to 300). The note is hidden from everyone but the customer and the owner.
+9. When the owner or an admin is signed in, the Book page still lets them choose a treatment, therapist and time (so they can see the free times), but the tile's button reads "Confirm booking" and is disabled, with the line "Bookings are made from a customer account. Sign in as a customer to book." (words not in the approved design: see §7). It never sends a request to add a booking.
 
 **Acceptance criteria**
 
