@@ -94,37 +94,37 @@ func (in Request) trimmed() Request {
 	return in
 }
 
-// recent is the refusal owed to a customer who has already created PerHour
-// bookings in the hour before now, or nil. Any status counts; an attempt that
-// was refused saved nothing and is not counted.
-func recent(ctx context.Context, q records.Querier, userID string, now time.Time) (*TooMany, error) {
+// recent says whether a customer has already created PerHour bookings in the
+// hour before now, and if so how long until the oldest leaves it. Any status
+// counts; an attempt that was refused saved nothing and is not counted.
+func recent(ctx context.Context, q records.Querier, userID string, now time.Time) (wait time.Duration, limited bool, err error) {
 	rows, err := q.Query(ctx, `SELECT placed_at FROM bookings
 		WHERE user_id = $1::uuid AND placed_at > $2::timestamptz - interval '1 hour'
 		ORDER BY placed_at DESC LIMIT 20`, userID, now)
 	if err != nil {
-		return nil, err
+		return 0, false, err
 	}
 	defer rows.Close()
 	var placed []time.Time
 	for rows.Next() {
 		var t time.Time
 		if err := rows.Scan(&t); err != nil {
-			return nil, err
+			return 0, false, err
 		}
 		placed = append(placed, t)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return 0, false, err
 	}
 	if len(placed) < PerHour {
-		return nil, nil //nolint:nilnil // nil means the customer is within the limit
+		return 0, false, nil
 	}
-	return &TooMany{Wait: placed[PerHour-1].Add(time.Hour).Sub(now)}, nil
+	return placed[PerHour-1].Add(time.Hour).Sub(now), true, nil
 }
 
 // TooMany says whether the customer is over the hourly limit, before anything
 // else about the request is read.
-func (s *Store) TooMany(ctx context.Context, userID string) (*TooMany, error) {
+func (s *Store) TooMany(ctx context.Context, userID string) (wait time.Duration, limited bool, err error) {
 	return recent(ctx, s.pool, userID, bizclock.Now())
 }
 
@@ -219,11 +219,12 @@ func (s *Store) Place(ctx context.Context, who Booker, in Request) (records.Reco
 		return nil, err
 	}
 	now := bizclock.Now()
-	if many, err := recent(ctx, t, who.UserID, now); err != nil || many != nil {
-		if err != nil {
-			return nil, err
-		}
-		return nil, many
+	wait, limited, err := recent(ctx, t, who.UserID, now)
+	if err != nil {
+		return nil, err
+	}
+	if limited {
+		return nil, &TooMany{Wait: wait}
 	}
 	if err := lock(ctx, t, "therapist", in.Therapist); err != nil {
 		return nil, err
