@@ -403,6 +403,7 @@ Behaviour:
 - **Assumption:** the time from This week is kept when it is still free for the chosen treatment and length, otherwise dropped.
 - **Assumption:** a customer's guest name and phone on a booking are as typed on the form and may differ from the account's.
 - **Assumption:** a customer may hold at most 20 bookings created per hour (DATA-006).
+- **Assumption:** only a customer account adds a booking (BOOK-001 rule 7): the owner and admins get 403 and the Book page shows them a disabled button with "Bookings are made from a customer account. Sign in as a customer to book." (a new word, with the 429 line "Too many attempts. Please try again later." reused on the Book tile, added to `content.json` by the story). ⚠️ Accepted for the owner: the owner cannot add a booking for a guest who phones; the Bookings list has no "Add", so such a booking is made from a customer account.
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
