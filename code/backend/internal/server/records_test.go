@@ -79,10 +79,14 @@ func database(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+// base only gives a request a well-formed address: the handler is called
+// directly, so no port is opened.
+const base = "http://example.test"
+
 type site struct {
 	t    *testing.T
 	pool *pgxpool.Pool
-	srv  *httptest.Server
+	h    http.Handler
 }
 
 func newSite(t *testing.T) *site {
@@ -90,9 +94,7 @@ func newSite(t *testing.T) *site {
 	pool := database(t)
 	t.Setenv("UPLOAD_DIR", t.TempDir())
 	t.Setenv("STORAGE_URL", "")
-	srv := httptest.NewServer(Handler(pool, WithAuthenticator(testAuth{})))
-	t.Cleanup(srv.Close)
-	return &site{t: t, pool: pool, srv: srv}
+	return &site{t: t, pool: pool, h: Handler(pool, WithAuthenticator(testAuth{}))}
 }
 
 type answer struct {
@@ -144,7 +146,7 @@ func (s *site) call(method, path, role, body string) answer {
 	if body != "" {
 		rd = strings.NewReader(body)
 	}
-	req, err := http.NewRequestWithContext(context.Background(), method, s.srv.URL+path, rd)
+	req, err := http.NewRequestWithContext(context.Background(), method, base+path, rd)
 	if err != nil {
 		s.t.Fatal(err)
 	}
@@ -159,13 +161,10 @@ func (s *site) call(method, path, role, body string) answer {
 
 func (s *site) do(req *http.Request) answer {
 	s.t.Helper()
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(resp.Body)
-	out := answer{status: resp.StatusCode, header: resp.Header, raw: raw}
+	rec := httptest.NewRecorder()
+	s.h.ServeHTTP(rec, req)
+	raw, _ := io.ReadAll(rec.Result().Body)
+	out := answer{status: rec.Code, header: rec.Header(), raw: raw}
 	_ = json.Unmarshal(raw, &out.body)
 	return out
 }
@@ -538,7 +537,7 @@ func TestAWriteThatBreaksARuleIsRefusedNamedAndChangesNothing(t *testing.T) {
 		t.Fatalf("picture address = %s", got.raw)
 	}
 	s.mustBe(s.call("PUT", "/v1/faqs/late", owner, `[1]`), 400)
-	req, _ := http.NewRequestWithContext(context.Background(), "PUT", s.srv.URL+"/v1/faqs/late", strings.NewReader(`{"answer":"x"}`))
+	req, _ := http.NewRequestWithContext(context.Background(), "PUT", base+"/v1/faqs/late", strings.NewReader(`{"answer":"x"}`))
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("X-Test-Role", owner)
 	if got := s.mustBe(s.do(req), 400); got.code() != "MALFORMED_REQUEST" {
@@ -633,7 +632,7 @@ func (s *site) upload(role, name string, data []byte) answer {
 	part, _ := mw.CreatePart(h)
 	_, _ = part.Write(data)
 	_ = mw.Close()
-	req, err := http.NewRequestWithContext(context.Background(), "POST", s.srv.URL+"/v1/uploads", &buf)
+	req, err := http.NewRequestWithContext(context.Background(), "POST", base+"/v1/uploads", &buf)
 	if err != nil {
 		s.t.Fatal(err)
 	}
