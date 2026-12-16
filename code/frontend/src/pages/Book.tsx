@@ -2,13 +2,14 @@ import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
+import { submitBooking, useBusy, type Guest } from "../lib/mock/make-a-booking-bookings-free-times-and-confirmatio";
 import { useSession, type Session } from "../lib/session";
 import { useDemo } from "../lib/demo";
 import { businessNow, formatPrice } from "../lib/format";
 import { MAX_LENGTH } from "../lib/forms";
-import { newBooking, resolve, stillFree, type Choice } from "../lib/selection";
-import { initialOf, lengthsOf, shortName, type Booking, type Category, type Settings, type Therapist, type Treatment } from "../lib/spa";
+import { resolve, type Choice } from "../lib/selection";
+import { initialOf, lengthsOf, shortName, type Category, type Settings, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
 import BookingSummary from "../components/BookingSummary";
 import Icon from "../components/Icon";
@@ -21,7 +22,8 @@ import VariantPicker from "../components/VariantPicker";
 const input = "w-full rounded-[var(--radius-sm)] border border-field bg-surface px-4 py-3 text-ink appearance-none";
 
 type Patch = (change: Record<string, string>) => void;
-interface Guest { name: string; phone: string; note: string }
+/** Why the last press of the button saved nothing; the words are pages.book.<kind>. */
+type Problem = "taken" | "too_many" | "failed" | null;
 
 /** The address as the booking's one piece of state: change some keys, drop the empty ones. */
 function usePatch(): [URLSearchParams, Patch] {
@@ -66,10 +68,10 @@ export default function Book() {
   const treatments = useCollection<Treatment>("treatments", { where: { status: "live" }, pageSize: 100 }).items;
   const kinds = useCollection<Category>("categories", { pageSize: 12 }).items;
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
-  const taken = useCollection<Booking>("bookings", { pageSize: 1000 });
+  const busy = useBusy();
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
   const [guest, setGuest] = useState<Guest>({ name: session?.name ?? "", phone: "", note: "" });
-  const [problem, setProblem] = useState(false);
+  const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
   useDemoStart(params, treatments, patch);
   useEffect(() => {
@@ -77,19 +79,22 @@ export default function Book() {
   }, [session]);
 
   const now = businessNow();
-  const c = resolve({ params, treatments, team, bookings: taken.items, settings, now });
+  const c = resolve({ params, treatments, team, bookings: busy, settings, now });
   const next = `${here.pathname}${here.search}`;
+  const admin = session?.role === "admin";
   const ready = Boolean(c.assigned && guest.name.trim() && guest.phone.trim());
 
   async function confirm() {
-    if (!c.assigned || !settings) return;
-    if (!stillFree(c, taken.items, settings, now)) {
-      setProblem(true);
+    if (!c.assigned || !settings || admin) return;
+    setSaving(true);
+    setProblem(null);
+    const outcome = await submitBooking({ choice: c, guest, session, settings });
+    if (outcome.kind === "saved") {
+      navigate(`/booking/${outcome.id}`);
       return;
     }
-    setSaving(true);
-    const saved = await saveRecord("bookings", newBooking(c, { ...guest, email: session?.email ?? "" }, taken.total, settings));
-    navigate(`/booking/${saved.id}`);
+    setSaving(false);
+    setProblem(outcome.kind);
   }
 
   return (
@@ -105,8 +110,8 @@ export default function Book() {
         <aside className="lg:sticky lg:top-6 lg:mt-8 lg:self-start" aria-label="Your booking">
           <BookingSummary treatment={c.treatment} kind={kinds.find((k) => k.id === c.treatment?.category)?.name} minutes={c.minutes || 60}
             therapist={who(c)} date={c.date || undefined} start={c.start || undefined} price={c.treatment ? c.price : undefined}>
-            {problem && <T k="pages.book.taken" as="p" className="mb-3 rounded bg-surface px-4 py-3 text-sm text-ink" />}
-            <Confirm signedIn={Boolean(session)} next={next} ready={ready} saving={saving} complete={Boolean(c.assigned)} onConfirm={() => void confirm()} />
+            {problem && <div role="alert"><T k={`pages.book.${problem}`} as="p" className="mb-3 rounded bg-surface px-4 py-3 text-sm text-ink" /></div>}
+            <Confirm signedIn={Boolean(session)} admin={admin} next={next} ready={ready} saving={saving} complete={Boolean(c.assigned)} onConfirm={() => void confirm()} />
             <p className="mt-3 text-xs text-ink-soft"><T k="pages.book.cancel_before" /> <span className="tabular-nums">{settings?.cancel_hours ?? 4}</span> <T k="pages.book.cancel_hours" /></p>
           </BookingSummary>
         </aside>
@@ -123,8 +128,8 @@ function who(c: Choice): ReactNode {
 }
 
 /** The warm button: confirm when signed in, sign in first when not. */
-function Confirm({ signedIn, next, ready, saving, complete, onConfirm }: {
-  signedIn: boolean; next: string; ready: boolean; saving: boolean; complete: boolean; onConfirm: () => void;
+function Confirm({ signedIn, admin, next, ready, saving, complete, onConfirm }: {
+  signedIn: boolean; admin: boolean; next: string; ready: boolean; saving: boolean; complete: boolean; onConfirm: () => void;
 }) {
   if (!signedIn) {
     return (
@@ -135,10 +140,11 @@ function Confirm({ signedIn, next, ready, saving, complete, onConfirm }: {
   }
   return (
     <>
-      <AccentButton magnetic testid="confirm-booking" disabled={!ready || saving} onClick={onConfirm}>
+      <AccentButton magnetic testid="confirm-booking" disabled={admin || !ready || saving} onClick={onConfirm}>
         <Icon name="check" size={16} /><T k={saving ? "pages.book.saving" : "pages.book.confirm"} />
       </AccentButton>
-      {!ready && <T k={complete ? "pages.book.need_you" : "pages.book.need_time"} as="p" className="mt-3 text-xs text-ink-soft" />}
+      {admin && <T k="pages.book.admin_only" as="p" className="mt-3 text-xs text-ink-soft" />}
+      {!admin && !ready && <T k={complete ? "pages.book.need_you" : "pages.book.need_time"} as="p" className="mt-3 text-xs text-ink-soft" />}
     </>
   );
 }
