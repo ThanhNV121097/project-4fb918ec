@@ -2,32 +2,50 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import ContactDock from "./components/ContactDock";
 import { Motion } from "./motion";
+import RequireRole from "./components/RequireRole";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { useSession } from "./lib/session";
-import Bag from "./pages/Bag";
-import Checkout from "./pages/Checkout";
+import About from "./pages/About";
+import Account from "./pages/Account";
+import Book from "./pages/Book";
+import Booking from "./pages/Booking";
 import Contact from "./pages/Contact";
+import Gallery from "./pages/Gallery";
 import Home from "./pages/Home";
-import Product from "./pages/Product";
-import Shop from "./pages/Shop";
 import NotFound from "./pages/NotFound";
+import PolicyCancellation from "./pages/PolicyCancellation";
+import PolicyPrivacy from "./pages/PolicyPrivacy";
+import PolicyTerms from "./pages/PolicyTerms";
+import Pricing from "./pages/Pricing";
+import Register from "./pages/Register";
+import Schedule from "./pages/Schedule";
+import SignIn from "./pages/SignIn";
+import Treatment from "./pages/Treatment";
+import Treatments from "./pages/Treatments";
 
 // The management area is a file of its own, fetched when the owner opens it:
-// imported here, every customer downloaded it before the first screen drew.
-const AdminKinds = lazy(() => import("./pages/AdminKinds"));
+// imported here, every guest downloaded it before the first screen drew.
+const AdminBookings = lazy(() => import("./pages/AdminBookings"));
+const AdminCategories = lazy(() => import("./pages/AdminCategories"));
+const AdminFaqs = lazy(() => import("./pages/AdminFaqs"));
+const AdminGallery = lazy(() => import("./pages/AdminGallery"));
 const AdminOverview = lazy(() => import("./pages/AdminOverview"));
-const AdminProduct = lazy(() => import("./pages/AdminProduct"));
-const AdminProducts = lazy(() => import("./pages/AdminProducts"));
+const AdminPlans = lazy(() => import("./pages/AdminPlans"));
+const AdminReviews = lazy(() => import("./pages/AdminReviews"));
+const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const AdminSignIn = lazy(() => import("./pages/AdminSignIn"));
+const AdminTherapists = lazy(() => import("./pages/AdminTherapists"));
+const AdminTreatment = lazy(() => import("./pages/AdminTreatment"));
+const AdminTreatments = lazy(() => import("./pages/AdminTreatments"));
 
 /**
- * Two sites in one address: the shop a customer visits, and the side the
- * shop runs itself from.
+ * Two sites in one address: the spa a guest visits, and the side the owner
+ * runs it from.
  *
- * They do not share a shell. A customer's page sits between the header and
- * the footer, inside the page's measure; a management page sits in
- * <DashboardLayout>, which each of them brings with it. So the shop's routes
+ * They do not share a shell. A guest's page sits between the header and the
+ * footer, inside the page's measure; a management page sits in
+ * <DashboardLayout>, which each of them brings with it. So the guest's routes
  * are children of one layout route and the management routes are not.
  *
  * The home page's header carries THE NAME ACROSS THE WHOLE PAGE; every other
@@ -41,41 +59,59 @@ function Shell() {
       <Motion />
       <SiteHeader wordmark={home} />
       <main className="mx-auto max-w-page px-[var(--gutter)]"><Outlet /></main>
-      <SiteFooter />
+      <SiteFooter band={home} />
       <ContactDock />
     </div>
   );
 }
 
 /**
- * The management area's door. Through the scaffold's own session
- * (src/lib/session.ts) and nothing else: the Studio and the walk sign a
- * visitor in by writing THAT session, and a page gated on any other is drawn
- * and walked signed out.
+ * The owner's door. Signed out, a visitor is sent to sign in; signed in as a
+ * guest, to the notice that this side is for the owner and the admins.
+ * Through the scaffold's own session (src/lib/session.ts) and nothing else.
  */
-function SignedIn({ children }: { children: ReactNode }) {
-  return useSession() ? <>{children}</> : <Navigate to="/admin/sign-in" replace />;
+function OwnerOnly({ children }: { children: ReactNode }) {
+  const session = useSession();
+  if (!session) return <Navigate to="/admin/sign-in" replace />;
+  return <RequireRole roles={["admin"]}>{children}</RequireRole>;
 }
 
 export default function App() {
   return (
     <Suspense fallback={null}>
-    <Routes>
-      <Route element={<Shell />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/shop" element={<Shop />} />
-        <Route path="/shop/:id" element={<Product />} />
-        <Route path="/bag" element={<Bag />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route path="/admin/sign-in" element={<AdminSignIn />} />
-      <Route path="/admin" element={<SignedIn><AdminOverview /></SignedIn>} />
-      <Route path="/admin/products" element={<SignedIn><AdminProducts /></SignedIn>} />
-      <Route path="/admin/products/:id" element={<SignedIn><AdminProduct /></SignedIn>} />
-      <Route path="/admin/kinds" element={<SignedIn><AdminKinds /></SignedIn>} />
-    </Routes>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/treatments" element={<Treatments />} />
+          <Route path="/treatments/:id" element={<Treatment />} />
+          <Route path="/book" element={<Book />} />
+          <Route path="/booking/:id" element={<Booking />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/sign-in" element={<SignIn />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/schedule" element={<Schedule />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/gallery" element={<Gallery />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/policies/cancellation" element={<PolicyCancellation />} />
+          <Route path="/policies/privacy" element={<PolicyPrivacy />} />
+          <Route path="/policies/terms" element={<PolicyTerms />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route path="/admin/sign-in" element={<AdminSignIn />} />
+        <Route path="/admin" element={<OwnerOnly><AdminOverview /></OwnerOnly>} />
+        <Route path="/admin/bookings" element={<OwnerOnly><AdminBookings /></OwnerOnly>} />
+        <Route path="/admin/treatments" element={<OwnerOnly><AdminTreatments /></OwnerOnly>} />
+        <Route path="/admin/treatments/:id" element={<OwnerOnly><AdminTreatment /></OwnerOnly>} />
+        <Route path="/admin/categories" element={<OwnerOnly><AdminCategories /></OwnerOnly>} />
+        <Route path="/admin/therapists" element={<OwnerOnly><AdminTherapists /></OwnerOnly>} />
+        <Route path="/admin/plans" element={<OwnerOnly><AdminPlans /></OwnerOnly>} />
+        <Route path="/admin/reviews" element={<OwnerOnly><AdminReviews /></OwnerOnly>} />
+        <Route path="/admin/gallery" element={<OwnerOnly><AdminGallery /></OwnerOnly>} />
+        <Route path="/admin/faqs" element={<OwnerOnly><AdminFaqs /></OwnerOnly>} />
+        <Route path="/admin/settings" element={<OwnerOnly><AdminSettings /></OwnerOnly>} />
+      </Routes>
     </Suspense>
   );
 }
