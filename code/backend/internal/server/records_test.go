@@ -3,8 +3,6 @@ package server
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"image"
 	"image/color"
@@ -23,6 +21,7 @@ import (
 
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/testdb"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/migrations"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -41,38 +40,8 @@ func (testAuth) Identify(r *http.Request) (principal.Identity, error) {
 // migrations there, and answers a pool on it.
 func database(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
+	pool := testdb.Schema(t)
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var b [6]byte
-	_, _ = rand.Read(b[:])
-	name := "t_" + hex.EncodeToString(b[:])
-	var create, drop strings.Builder
-	create.WriteString("CREATE SCHEMA " + name)
-	drop.WriteString("DROP SCHEMA " + name + " CASCADE")
-	if _, err := admin.Exec(ctx, create.String()); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := pgxpool.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = name
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		pool.Close()
-		_, _ = admin.Exec(ctx, drop.String())
-		admin.Close()
-	})
 	if err := migrate.Up(ctx, pool, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
