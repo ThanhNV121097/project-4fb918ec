@@ -424,8 +424,8 @@ Behaviour:
 
 | Field | Type | Required | Rule |
 |---|---|---|---|
-| name | text | yes | up to 80 characters |
-| reply_to | text | yes | phone or email, up to 120 characters |
+| name | text | yes | up to 100 characters |
+| reply_to | text | yes | phone or email, up to 254 characters |
 | treatment | text | no | up to 200 characters |
 | message | text | no | up to 2000 characters |
 | page | text | set by the site | the path the form was sent from |
