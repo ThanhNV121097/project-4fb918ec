@@ -501,7 +501,7 @@ Behaviour:
 | Area | Requirement |
 |---|---|
 | Responsive | Every page here works from 320px wide upward with no horizontal page scroll; the layouts change at 768px and 1024px as described |
-| Accessibility | Every control is reachable by keyboard with a visible focus; every field has a label; text contrast is at least 4.5:1 |
+| Accessibility | Every control is reachable by keyboard and has the browser's own focus indication; every field has a label; body text and controls have a contrast of at least 4.5:1, **except the deviations the approved design records** (`design/design-system.md` §4), which stand as approved and are not tested as failures: AccentButton, TreatmentCard book button, ContactForm submit and booking slot cells have no focus style of their own and rely on the browser default; `text-accent` links on `--ground` ("View all", mobile "Book") measure 4.46:1; `--product-ground-ink` captions measure 3.0:1 (shown only while a picture is missing); `--field-line` borders measure about 2.7:1; the TreatmentCard calendar button is 32px. Each has a follow-up in the design system to be fixed before launch; fixing one raises the bar for that row and is a change to the design, not to this document's tests |
 | Localisation | Copy in English; prices in dong; locale `vi-VN` |
 | First draw | On first load the page's content waits, hidden, until its record requests have ended, at most 1.5 s, so nothing moves when the records arrive (see `data` DATA-008) |
 | Privacy | The message form sends name, reply details and message to the owner's Agent Team; the site's database stores none of it |
