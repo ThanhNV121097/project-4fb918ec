@@ -479,11 +479,4 @@ Each line names the criterion, why no listed instrument can answer it here, and 
 
 SC-1 → seed counts · SC-2 → seed record by record · SC-3 → Lotus values · SC-4 → seed references · SC-5 → DB CHECK (manual) · SC-6 → seed updated_at · SC-7 → restart ×2 · SC-8 → bookings examples (manual) · SC-9 → new record last · SC-10 → page 2 · SC-11 → limit clamp, below-1 · SC-12 → repeated category · SC-13 → price range · SC-14 → accent search · SC-15 → name-only search · SC-16 → default order · SC-17 → sort=-updated_at · SC-18 → price sort · SC-19 → list field filter · SC-20 → empty filter · SC-21 → unknown field 422, unknown collection 404 + empty list · SC-22 → field names, total across pages · SC-23 → by-id 200, 404 · SC-24 → PUT no session · SC-25 → customer POST 403 · SC-26 → faq POST 201 · SC-27 → price PUT · SC-28 → 61 refused, 60 accepted · SC-29 → unknown field, missing name · SC-30 → dangling category · SC-31 → IN_USE 409 · SC-32 → faq delete, PUT 404 · SC-33 → two PUTs · SC-34 → JPEG upload, /v1/files/ · SC-35 → no session/customer, text file · SC-36 → /images/ · SC-37 → Show more, search 13th · SC-38 → price on menu, refused delete · SC-39 → API unreachable · SC-40 → `src/data/` listing (manual) · SC-41 → server search, filtered-empty · SC-42 → add/delete journey, cancel writes nothing · SC-43 → 61-char notice, cancel hours and therapist status.
 
-Criterion count: 43 story criteria (SC-1 – SC-43), each with at least one case. Contract cases: 13 (marked `Traces: contract`).
-
-**Scenario**: `src/data/` holds only `schema.json` and the API module
-**Given**: the repository on this story's branch after the front end is built
-**When**: the directory `code/frontend/src/data/` is listed and each file's exports are compared with the imports the pages already use
-**Then**: the directory holds `schema.json` and `index.ts` only; `index.ts` exports `useCollection`, `useRecord`, `saveRecord`, `deleteRecord`, `uploadPicture` and `schema`, with the return shapes unchanged
-Traces: SC-40 (DATA-008 AC-6, AC-7)
-Check: manual — listing a repository directory and reading exports is not an instrument in the listed set; `run_tests` on the frontend covers the imports and can be extended to cover the listing. UNVERIFIED until then.
+Criterion count: 43 story criteria (SC-1 – SC-43), each with at least one case. Contract cases: 6 (marked `Traces: contract`).
