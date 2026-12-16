@@ -1,5 +1,7 @@
 import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
+import { digits } from "./ContactDock";
+import Icon from "./Icon";
 
 /**
  * A policy page — returns and refunds, delivery, privacy, terms — read from
@@ -30,11 +32,18 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   usePageMeta(`${base}.title`, `${base}.description`);
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
+  const phone = useContent<string>("contact.phone");
   return (
     <article className={`grid w-full gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-16 ${className}`} data-policy={name}>
       <header className="lg:sticky lg:top-8 lg:self-start">
         <T k={`${base}.title`} as="h1" className="max-w-[12ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
         {updated && <T k={`${base}.updated`} as="p" className="mt-6 text-sm text-ink-soft" />}
+        {digits(phone) && (
+          <div className="mt-10 hidden max-w-[22rem] rounded bg-[var(--tint-1)] p-5 lg:block">
+            <T k="policies.help" as="p" className="text-sm leading-snug text-ink" />
+            <a href={`tel:${digits(phone)}`} className="mt-3 inline-flex items-center gap-2 text-xl font-medium tabular-nums text-ink hover:text-accent"><Icon name="phone" size={20} />{phone}</a>
+          </div>
+        )}
       </header>
       <div className="border-t border-line">
         {sections.map((s, i) => (
