@@ -55,7 +55,8 @@ export default function Schedule() {
 
       {/* The week at a glance, from 768px. */}
       <section className="mt-10 hidden md:block">
-        <table data-testid="week-table" aria-label={weekLabel} className="w-full table-fixed text-sm">
+        <h2 id="week-glance" className="pb-3 text-sm text-ink-soft">{weekLabel}</h2>
+        <table data-testid="week-table" aria-labelledby="week-glance" className="w-full table-fixed text-sm">
           <thead>
             <tr className="text-left text-[0.8125rem] uppercase tracking-wider text-ink-soft">
               <th scope="col" className="w-[20%] py-3 pr-4 font-normal"><T k="pages.schedule.col_who" /></th>
