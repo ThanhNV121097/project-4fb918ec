@@ -28,12 +28,14 @@ const (
 // authAPI holds the sign-in routes. Its limiter is the one sign-in counter the
 // owner's door and the customer's door share.
 type authAPI struct {
-	store   *auth.Store
-	limiter *ratelimit.Limiter
+	store         *auth.Store
+	limiter       *ratelimit.Limiter
+	registrations *ratelimit.Limiter
 }
 
 func registerAuth(mux *http.ServeMux, store *auth.Store) {
-	a := &authAPI{store: store, limiter: ratelimit.New(20, time.Hour)}
+	a := &authAPI{store: store, limiter: ratelimit.New(20, time.Hour), registrations: ratelimit.New(20, time.Hour)}
+	mux.HandleFunc("POST /v1/auth/register", a.register)
 	mux.HandleFunc("POST /v1/auth/sign-in", a.signIn)
 	mux.HandleFunc("POST /v1/auth/sign-out", a.signOut)
 	mux.HandleFunc("GET /v1/auth/me", a.me)

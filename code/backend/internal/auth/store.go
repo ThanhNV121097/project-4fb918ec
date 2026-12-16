@@ -11,6 +11,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,6 +26,9 @@ const SessionDays = 14
 
 // ErrNotFound is a lookup that matched no row.
 var ErrNotFound = errors.New("auth: not found")
+
+// ErrEmailTaken is a registration whose email already has an account.
+var ErrEmailTaken = errors.New("auth: email taken")
 
 // User is the signed-in caller. ID is the user's uuid as text, for SQL scoping
 // on the server; it is never serialised.
@@ -62,18 +66,66 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (Account, error) 
 // CreateSession starts a session for userID and returns the cookie's token.
 // Only the token's SHA-256 is stored, so a leaked table signs nobody in.
 func (s *Store) CreateSession(ctx context.Context, userID string) (string, error) {
+	return insertSession(ctx, s.pool, userID)
+}
+
+// execer is what a pool and a transaction share.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func insertSession(ctx context.Context, db execer, userID string) (string, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", err
 	}
 	hash := sha256.Sum256(raw)
-	_, err := s.pool.Exec(ctx,
+	_, err := db.Exec(ctx,
 		`INSERT INTO sessions (user_id, token_hash, expires_at)
 		 VALUES ($1::uuid, $2, now() + interval '14 days')`, userID, hash[:])
 	if err != nil {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
+// Registration is the values of a new customer account, already validated; the
+// email is lower-cased and the hash is the project's password hash.
+type Registration struct {
+	Email, Name, Phone, PasswordHash string
+}
+
+// Register creates a customer and their first session in one transaction, so a
+// failure leaves no account behind for a visitor told it failed. The role is
+// fixed here: no caller can choose it. The unique email decides a race, and its
+// loser gets ErrEmailTaken.
+func (s *Store) Register(ctx context.Context, in Registration) (token string, err error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var id string
+	err = tx.QueryRow(ctx,
+		`INSERT INTO users (email, name, phone, role, password_hash)
+		 VALUES ($1, $2, $3, 'customer', $4) RETURNING id::text`,
+		in.Email, in.Name, in.Phone, in.PasswordHash).Scan(&id)
+	if err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "uq_users_email" {
+			return "", ErrEmailTaken
+		}
+		return "", err
+	}
+	token, err = insertSession(ctx, tx, id)
+	if err != nil {
+		return "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 // tokenHash decodes a cookie value to the hash the table is keyed by. A value

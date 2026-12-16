@@ -1,11 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
-import { signIn, signOut, useSession } from "../lib/session";
-import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
+import { signOut, useSession } from "../lib/session";
 import { Picture } from "../picture";
-import AccentButton from "./AccentButton";
+import AuthForm from "./AuthForm";
 import Icon from "./Icon";
 
 /** Where signing in lands: the page the guest was on, if it is one of ours and
@@ -13,8 +11,6 @@ import Icon from "./Icon";
 export function safeNext(next: string | null): string {
   return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/admin") ? next : "/account";
 }
-
-const input = "w-full appearance-none rounded-[var(--radius-sm)] border border-field bg-surface px-4 py-3 text-ink";
 
 /**
  * SIGN IN and CREATE AN ACCOUNT, one layout: a photograph the page is hung
@@ -26,26 +22,10 @@ export default function AuthPage({ mode }: { mode: "in" | "up" }) {
   const key = mode === "in" ? "signin" : "register";
   usePageMeta(`pages.${key}.title`, `pages.${key}.description`);
   const session = useSession();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const image = useContent("pages.signin.image");
-  const [error, setError] = useState("");
   const other = `${mode === "in" ? "/register" : "/sign-in"}${params.get("next") ? `?next=${encodeURIComponent(params.get("next") ?? "")}` : ""}`;
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const email = String(data.get("email") ?? "").trim();
-    if (!email || !form.checkValidity()) {
-      setError("invalid");
-      focusFirstInvalid(form);
-      return;
-    }
-    signIn(email, String(data.get("name") ?? "") || undefined, "customer");
-    navigate(next);
-  }
 
   return (
     <div className="grid lg:grid-cols-2">
@@ -75,28 +55,7 @@ export default function AuthPage({ mode }: { mode: "in" | "up" }) {
             </p>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate={false} className="flex max-w-[26rem] flex-col gap-4">
-            {mode === "up" && (
-              <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.name" className="text-ink-soft" />
-                <input id="reg-name" name="name" autoComplete="name" required maxLength={MAX_LENGTH.name} className={input} /></label>
-            )}
-            <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.email" className="text-ink-soft" />
-              <input id="signin-email" name="email" type="email" autoComplete="email" required maxLength={MAX_LENGTH.email} className={input} /></label>
-            {mode === "up" && (
-              <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.phone" className="text-ink-soft" />
-                <input id="reg-phone" name="phone" type="tel" autoComplete="tel" maxLength={MAX_LENGTH.tel} className={input} /></label>
-            )}
-            <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.password" className="text-ink-soft" />
-              <input id="signin-password" name="password" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={4} maxLength={MAX_LENGTH.name} className={input} /></label>
-            {error && <T k="pages.signin.error" as="p" className="text-sm text-danger" />}
-            <AccentButton type="submit" magnetic testid="signin-submit" className="mt-2">
-              <Icon name={mode === "in" ? "login" : "account"} size={16} /><T k={`pages.${key}.submit`} />
-            </AccentButton>
-            <p className="text-sm text-ink-soft">
-              <T k={`pages.${key}.other`} />{" "}
-              <Link to={other} data-testid="auth-switch" className="inline-flex items-center gap-1.5 font-medium text-ink underline underline-offset-4"><Icon name={mode === "in" ? "account" : "login"} size={14} /><T k={`pages.${key}.other_link`} /></Link>
-            </p>
-          </form>
+          <AuthForm mode={mode} next={next} other={other} />
         )}
 
         <ul className="flex max-w-[26rem] flex-col gap-3 border-t border-line pt-6 text-sm text-ink">
