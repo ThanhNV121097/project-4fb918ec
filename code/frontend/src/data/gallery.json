@@ -7,5 +7,5 @@
   { "id": "g-stones", "image": "/images/gallery-8.webp", "caption": "Basalt stones, warming for the next guest", "kind": "treatment", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
   { "id": "g-foot", "image": "/images/gallery-5.webp", "caption": "A warm foot soak with flowers, before the ginger foot ritual", "kind": "treatment", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
   { "id": "g-pond", "image": "/images/gallery-7.webp", "caption": "Lotus in bloom, the flower behind our name", "kind": "herbs", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] },
-  { "id": "g-shelf", "image": "/images/gallery-9.webp", "caption": "Basil, oils and a mortar, ground fresh for the day", "kind": "space", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] }
+  { "id": "g-shelf", "image": "/images/gallery-9.webp", "caption": "Basil, oils and a mortar, ground fresh for the day", "kind": "herbs", "featured": false, "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_invented": ["caption"] }
 ]
