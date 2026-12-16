@@ -15,7 +15,7 @@ Decisions that shape everything below:
 | Decision | Reason |
 |---|---|
 | Record ids are **text keys** (slugs such as `signature-lotus-facial`, `lan-anh`, `bk-1001`); `users` and `sessions` use **uuid**. | DATA-001 says "the record's id is its text key"; the design, sitemap and URLs already use slugs. Users are never in a URL, so a uuid fits. This is the one place the "pick one key style" convention is split, and it is split on purpose. |
-| **Column name = schema field name**, with five exceptions listed in §3.0. | The generic layer maps a field to a column with no table of exceptions to maintain; DATA-002 AC-13 needs the API to keep the files' names. |
+| **Column name = schema field name**, with the few exceptions listed in §3.0. | The generic layer maps a field to a column with no table of exceptions to maintain; DATA-002 AC-13 needs the API to keep the files' names. |
 | Money is `bigint` whole **VND** (no minor unit exists in dong). | Convention allows integer minor units; VND has none. |
 | Spa-local calendar values use native `date` / `time`; instants use `timestamptz` (UTC). | The database refuses `25:99` and `2026-02-30` by itself; the API formats them back to `YYYY-MM-DD` / `HH:MM` so field names and shapes stay as in the files. |
 | Fixed lists of text (`steps`, `herbs`, `categories`, `days` …) are `text[]`, not child tables. | The schema's type is `list` of text and the generic layer treats them so; none has its own identity or lifecycle. One exception is called out in §3.5 (therapist `categories`). |
@@ -284,7 +284,7 @@ Field types the generic layer must treat specially because their column is not `
 
 | Column | References | On delete | On update | Why |
 |---|---|---|---|---|
-| `category` | `categories(id)` | RESTRICT | CASCADE | A kind with treatments must not disappear (DATA-004 rule 6, AC-9: 409). A category id is a slug the owner never edits, so CASCADE on update is harmless and keeps the door open. |
+| `category` | `categories(id)` | RESTRICT | NO ACTION | A kind with treatments must not disappear (DATA-004 rule 6, AC-9: 409). Ids are never edited. |
 
 **Constraints**
 
@@ -296,7 +296,6 @@ Field types the generic layer must treat specially because their column is not `
 | `ck_treatments_long` | `(minutes_long = 0 AND price_long = 0) OR (minutes_long IN (60, 90) AND minutes_long > minutes AND price_long > 0)`. |
 | `ck_treatments_price` | `price >= 0 AND price_long >= 0`. |
 | `ck_treatments_status` | `status IN ('draft', 'live')`. |
-| `ck_treatments_live_complete` | `status = 'draft' OR (image <> '' AND price > 0)` — a Bookable treatment has a picture and a price; a draft may be half-made. |
 
 **Indexes**
 
@@ -406,7 +405,7 @@ The count and average on the home page are one aggregate over the whole table (t
 
 ### 3.8 `gallery`
 
-**Purpose** — the pictures shown large on Gallery and in the home-page mosaic. **Traces to** — DATA-001, DATA-005, SITE-004 rule 6, SITE-008.
+**Purpose** — the pictures shown large on Gallery and in the home-page mosaic. **Traces to** — DATA-001, DATA-005, SITE-004 rule 6, and the site module's Gallery page.
 
 | Column | Type | Null | Default | Unique | Description |
 |---|---|---|---|---|---|
