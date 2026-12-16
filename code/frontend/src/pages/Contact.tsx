@@ -48,7 +48,11 @@ export default function Contact() {
             {hours && <p className={row.replace("hover:text-accent", "")}><Icon name="hours" size={18} /><span><T k="pages.contact.hours" /> {hours}</span></p>}
           </div>
         </div>
-        {room && <Picture src={room} alt={roomAlt} width={1280} height={855} loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="h-72 w-full rounded object-cover lg:h-full lg:min-h-[26rem]" />}
+        {room && (
+          <div className="relative h-72 overflow-hidden rounded lg:h-auto lg:min-h-[26rem]">
+            <Picture src={room} alt={roomAlt} width={1280} height={855} loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+        )}
       </section>
 
       {address && (
