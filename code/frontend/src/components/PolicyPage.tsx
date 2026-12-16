@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { content, T, useContent, useList } from "../editable";
+import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
 import { digits } from "./ContactDock";
 import Icon from "./Icon";
@@ -35,8 +35,8 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   const updated = useContent<string | undefined>(`${base}.updated`);
   const phone = useContent<string>("contact.phone");
   const also = useContent<string>("policies.also");
-  const store = content() as { policies?: Record<string, unknown> };
-  const others = Object.keys(store.policies ?? {}).filter((n) => n !== name && typeof store.policies?.[n] === "object");
+  const all = useContent<Record<string, unknown> | undefined>("policies") ?? {};
+  const others = Object.keys(all).filter((n) => n !== name && typeof all[n] === "object");
   return (
     <article className={`grid w-full gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-16 ${className}`} data-policy={name}>
       <header className="lg:sticky lg:top-8 lg:flex lg:min-h-[calc(100svh-var(--header-h)-8rem)] lg:flex-col lg:self-start">
