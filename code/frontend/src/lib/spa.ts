@@ -155,6 +155,23 @@ export function shortName(full: string): string {
   return words.length > 2 ? words.slice(-2).join(" ") : full.trim();
 }
 
+const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const DAY_NAMES: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+
+/** A working week as ranges: ["mon","tue","wed","fri"] → "Mon–Wed, Fri". */
+export function daysLabel(days: readonly string[] | undefined): string {
+  const on = WEEK.map((d) => (days ?? []).includes(d));
+  const out: string[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    if (!on[i]) continue;
+    let j = i;
+    while (j + 1 < 7 && on[j + 1]) j += 1;
+    out.push(j - i >= 2 ? `${DAY_NAMES[WEEK[i]]}–${DAY_NAMES[WEEK[j]]}` : WEEK.slice(i, j + 1).map((d) => DAY_NAMES[d]).join(", "));
+    i = j;
+  }
+  return out.join(", ");
+}
+
 /** The letter a person's tile carries: the first letter of their given name. */
 export function initialOf(full: string): string {
   const words = full.trim().split(/\s+/);
