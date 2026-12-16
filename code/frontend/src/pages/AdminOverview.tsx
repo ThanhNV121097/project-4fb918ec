@@ -6,13 +6,13 @@ import { businessNow, formatDate, formatPrice } from "../lib/format";
 import { addDays, isUpcoming, worksOn } from "../lib/booking";
 import { clock } from "../lib/clock";
 import { shortName, type Booking, type Therapist, type Treatment } from "../lib/spa";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import { useAdminNav } from "./admin-nav";
 
 /**
  * The first screen of the owner's side: what is booked today, what is still
  * to come and what it comes to, who is working — and under them the next
- * bookings, the question the person signing in at nine is asking.
+ * bookings and the treatments guests choose most, the questions the person
+ * signing in at nine is asking.
  */
 export default function AdminOverview() {
   const nav = useAdminNav();
@@ -34,7 +34,6 @@ export default function AdminOverview() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
   const top = Math.max(1, ...most.map((m) => m.count));
-  const heads = [useContent("pages.admin.overview.col_when"), useContent("pages.admin.overview.col_guest"), useContent("pages.admin.overview.col_treatment"), useContent("pages.admin.overview.col_with")];
   return (
     <OverviewPage
       title={useContent("pages.admin.overview.title")}
@@ -60,23 +59,16 @@ export default function AdminOverview() {
       }, {
         title: useContent("pages.admin.overview.next"),
         content: (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                {heads.map((h) => <TableHead key={h}>{h}</TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {coming.slice(0, 6).map((b) => (
-                <TableRow key={b.id}>
-                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(b.date, "medium")}, {clock(b.start)}</TableCell>
-                  <TableCell className="whitespace-normal break-words"><Link to="/admin/bookings" className="font-medium hover:underline">{b.customer}</Link></TableCell>
-                  <TableCell className="whitespace-normal break-words">{nameOf(b.treatment)}</TableCell>
-                  <TableCell className="whitespace-normal break-words text-ink-soft">{shortName(team.find((p) => p.id === b.therapist)?.name ?? "")}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {coming.slice(0, 6).map((b) => (
+              <li key={b.id} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-baseline">
+                <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>
+                <Link to="/admin/bookings" className="break-words font-medium hover:underline">{b.customer}</Link>
+                <span className="break-words">{nameOf(b.treatment)}</span>
+                <span className="break-words text-ink-soft">{shortName(team.find((p) => p.id === b.therapist)?.name ?? "")}</span>
+              </li>
+            ))}
+          </ul>
         ),
       }, {
         title: useContent("pages.admin.overview.most"),
