@@ -181,6 +181,7 @@
       "title": "About us"
     },
     "account": {
+      "again": "Book again",
       "at_spa": "to pay at the spa",
       "book": "Book a treatment",
       "cancel": "Cancel",
@@ -526,6 +527,7 @@
       "title": "Cancelling a booking",
       "updated": "Last updated 1 December 2026"
     },
+    "help": "Questions about this page? Call us.",
     "privacy": {
       "description": "What Sen Trắng Spa keeps when you book or send a message, and why.",
       "sections": [
