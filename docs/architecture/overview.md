@@ -47,6 +47,7 @@ Backend tests that need Postgres read `TEST_DATABASE_URL`, apply the migrations 
 | `DATABASE_URL` | backend | Whole DSN; the runtime injects it. Required. |
 | `PORT` / `APP_PORT` | backend | Listen port: `PORT`, else `APP_PORT`, else 8080. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | backend | The owner's account, created at start when no admin exists (AUTH-001). Supplied by the owner in Agent Team; names fixed here. Name is optional. |
+| `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`, `CUSTOMER_NAME` | backend | A starting customer account, created at start when no user has that email (see `services.md` §2.2). Either of the first two empty: none. Name is optional. |
 | `UPLOAD_DIR`, `STORAGE_URL` | backend (`internal/upload`) | Where pictures are written; the host that serves them (empty: the backend serves `/api/v1/files/`). |
 | `BUSINESS_TIMEZONE`, `APP_ENV`, `BUSINESS_NOW` | backend (`internal/bizclock`) | Zone (default `Asia/Ho_Chi_Minh`); `production` disables the test-only clock `BUSINESS_NOW`. |
 | `POSTGRES_USER/PASSWORD/DB`, `BACKEND_PORT`, `FRONTEND_PORT` | compose | Local stack only. |
