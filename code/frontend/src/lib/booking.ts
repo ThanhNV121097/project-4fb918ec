@@ -20,6 +20,9 @@ export interface Now {
   time: string;
 }
 
+/** What the availability read tells about a held time: when and whose therapist, nothing about the guest. */
+export type Busy = Pick<Booking, "therapist" | "date" | "start" | "end" | "minutes" | "status">;
+
 export interface Slot {
   start: string;
   free: boolean;
@@ -87,7 +90,7 @@ function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): b
   return aStart < bEnd && bStart < aEnd;
 }
 
-function endOf(b: Booking): number {
+function endOf(b: Busy): number {
   return b.end ? toMinutes(b.end) : toMinutes(b.start) + (b.minutes || 60);
 }
 
@@ -102,7 +105,7 @@ export function slotsFor(args: {
   therapist: Therapist;
   date: string;
   minutes: number;
-  bookings: readonly Booking[];
+  bookings: readonly Busy[];
   settings: Settings;
   now: Now;
 }): Slot[] {
@@ -140,7 +143,7 @@ export function anySlots(args: {
   therapists: readonly Therapist[];
   date: string;
   minutes: number;
-  bookings: readonly Booking[];
+  bookings: readonly Busy[];
   settings: Settings;
   now: Now;
 }): (Slot & { therapist?: string })[] {
