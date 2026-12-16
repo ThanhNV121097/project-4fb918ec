@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -372,14 +371,9 @@ func TestTheTwentyFirstBookingOfAnHourIsRefusedBeforeItsBodyIsRead(t *testing.T)
 	for i := 0; i < 20; i++ {
 		s.hold("linh@example.com", "lan-anh", dayIn(10), "09:00", 60, "cancelled")
 	}
-	for _, body := range []string{"", `nope`} {
-		var r reply
-		if body == "" {
-			b, _ := json.Marshal(choice(dayIn(3), "14:00", 60))
-			r = send(s.h, "POST", "/v1/bookings", string(b), linh)
-		} else {
-			r = send(s.h, "POST", "/v1/bookings", body, linh)
-		}
+	valid, _ := json.Marshal(choice(dayIn(3), "14:00", 60))
+	for _, body := range []string{string(valid), `nope`} {
+		r := send(s.h, "POST", "/v1/bookings", body, linh)
 		code, _ := r.errorCode(t)
 		wait, err := strconv.Atoi(r.Header().Get("Retry-After"))
 		if r.Code != 429 || code != "RATE_LIMITED" || err != nil || wait < 1 || wait > 3600 {
@@ -490,17 +484,3 @@ func TestTheDatabaseGoneIsUnavailableNotAnInternalError(t *testing.T) {
 		t.Errorf("booking: %d %s", r.Code, r.Body)
 	}
 }
-
-func atOnce(fns ...func()) {
-	var wg sync.WaitGroup
-	for _, f := range fns {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			f()
-		}()
-	}
-	wg.Wait()
-}
-
-var _ = fmt.Sprintf
