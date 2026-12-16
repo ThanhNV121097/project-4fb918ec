@@ -409,7 +409,7 @@ Behaviour:
 | AC-5 | The send answers an error | The visitor reads under the fields | The error sentence shows as an alert and the fields keep what was typed |
 | AC-6 | The form is not connected | The visitor reads above the button | "This form is not connected yet. Call or message us instead." shows |
 | AC-7 | The hidden "website" field is filled | The form is submitted | The visitor sees the thank-you but nothing is delivered to the owner |
-| AC-8 | A name longer than 80 characters | The visitor types it | Typing stops at 80 characters |
+| AC-8 | A name longer than 100 characters | The visitor types it | Typing stops at 100 characters |
 
 **Failure, boundary and permission behaviour**
 
