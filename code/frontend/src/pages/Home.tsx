@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
-import { useCollection } from "../data";
+import { useCollection, useRecord } from "../data";
 import { Picture } from "../picture";
 import { formatPrice } from "../lib/format";
-import { averageRating, lengthsOf, splitStep, type Category, type GalleryItem, type Review, type Therapist, type Treatment } from "../lib/spa";
+import { averageRating, lengthsOf, type Category, type GalleryItem, type Review, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
 import Disclosure from "../components/Disclosure";
 import Grid from "../components/Grid";
@@ -40,6 +40,11 @@ export default function Home() {
   const menu = useCollection<Treatment>("treatments", { where: { status: "live" }, pageSize: 1 }).total;
   const reviews = useCollection<Review>("reviews", { pageSize: 200 });
   const stars = averageRating(reviews.items);
+  const detail = useRecord<Treatment>("treatments", useContent<string>("home.detail.treatment")).item;
+  // Each picture once on the page: the favourites have the hero and the best
+  // sellers, the one in detail has its own band, and the rest of the menu runs
+  // along the row that continues.
+  const strip = treatments.filter((p) => !p.popular && p.id !== detail?.id);
   return (
     <>
       <T k="hero.headline" as="h1" className="sr-only" />
@@ -47,9 +52,9 @@ export default function Home() {
 
       {/* The row that continues: small white cards, cut off by the screen's
           right edge. */}
-      {treatments.length > 0 && (
+      {strip.length > 0 && (
         <div data-drag="" className="-mr-[var(--gutter)] flex snap-x gap-4 overflow-x-auto py-6 pr-[var(--gutter)] [scrollbar-width:none]">
-          {treatments.map((p) => (
+          {strip.map((p) => (
             <Link key={p.id} to={`/treatments/${p.id}`} data-record={`treatments:${p.id}`} data-testid={`strip-${p.id}`}
               className="flex w-[19rem] shrink-0 snap-start items-center gap-4 rounded bg-surface p-3 [--product-ground:transparent]">
               <span className={`block w-24 shrink-0 rounded-[var(--radius-sm)] ${tintOf(p.id, p.tint)}`}>
@@ -116,7 +121,7 @@ export default function Home() {
         )}
       </section>
 
-      {best[2] && <Detail treatment={best[2]} kindOf={kindOf} />}
+      {detail && <Detail treatment={detail} kindOf={kindOf} />}
     </>
   );
 }
@@ -140,7 +145,7 @@ function Hero({ lead, kindOf }: { lead: Treatment[]; kindOf: (id: string) => str
             className="relative flex aspect-[4/5] flex-1 items-center justify-center overflow-hidden bg-[var(--photo-deep)] text-[var(--on-photo)] md:aspect-[5/6] lg:aspect-[7/5]">
             {src && <Picture src={src} alt="" loading="eager" motion="parallax" width={1100} height={1300} className="absolute inset-0 h-full w-full object-cover" />}
             <span className="relative flex h-[62%] w-[58%] flex-col justify-between border border-[var(--frame)] bg-[var(--frame-fill)] p-4 backdrop-blur-[3px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)] lg:h-[78%] lg:w-[44%] lg:p-5">
-              <span className="max-w-[9ch] text-2xl leading-[1.02] tracking-tight lg:text-[2rem]">{p.name}</span>
+              <span className="line-clamp-3 max-w-[9ch] break-words text-2xl leading-[1.02] tracking-tight lg:text-[2rem]">{p.name}</span>
               <span className="flex items-end justify-between gap-4 border-t border-[var(--frame)] pt-3 text-xs">
                 <span className="font-medium"><T k="hero.kind" as="span" className="block font-normal" />{kindOf(p.category)}</span>
                 <span className="text-right font-medium"><T k="hero.price" as="span" className="block font-normal" /><span className="tabular-nums">{formatPrice(p.price)}</span></span>
@@ -188,11 +193,10 @@ function Detail({ treatment: t, kindOf }: { treatment: Treatment; kindOf: (id: s
                 <span>({reviews.length})</span>
               </p>
             )}
-            <T k="home.detail.line" as="p" className="mt-4 max-w-[44ch] text-sm leading-relaxed text-ink-soft" />
+            <p className="mt-4 line-clamp-3 max-w-[44ch] break-words text-sm leading-relaxed text-ink-soft">{t.summary}</p>
           </div>
         </div>
         <Disclosure rows={[
-          { label: <T k="home.detail.steps" />, content: <ol className="list-decimal pl-5">{(t.steps ?? []).map((s) => <li key={s} className="py-0.5"><span className="text-ink">{splitStep(s).title}</span></li>)}</ol> },
           { label: <T k="home.detail.herbs" />, content: (t.herbs ?? []).join(", ") },
           { label: <T k="home.detail.cancel" />, content: cancelHours ? <span><T k="home.detail.cancel_before" /> <span className="tabular-nums">{cancelHours}</span> <T k="home.detail.cancel_hours" /></span> : null },
         ]} />
