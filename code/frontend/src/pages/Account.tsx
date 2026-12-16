@@ -1,8 +1,13 @@
 import { Navigate } from "react-router-dom";
 import { T } from "../editable";
 import { usePageMeta } from "../seo";
+<<<<<<< refs/heads/feature/your-account-your-bookings-and-cancelling-ui
 import { useCollection } from "../data";
 import { signOut, useSession } from "../lib/session";
+=======
+import { saveRecord, useCollection } from "../data";
+import { signOut, useSession, useSessionReady } from "../lib/session";
+>>>>>>> refs/heads/main
 import { useDemo } from "../lib/demo";
 import { businessNow } from "../lib/format";
 import { bookAgain, isComing, mayCancel, useMyBookings } from "../lib/my-bookings";
@@ -25,6 +30,7 @@ const DEMO_GUEST = { email: "linh.tran@example.com", name: "Linh Trần" };
 export default function Account({ initial }: { initial?: Booking[] }) {
   usePageMeta("pages.account.title", "pages.account.description");
   const session = useSession();
+  const ready = useSessionReady();
   const demo = useDemo();
   if (!session && !demo) return <Navigate to="/sign-in?next=/account" replace />;
   const who = session ?? DEMO_GUEST;
@@ -37,6 +43,15 @@ function AccountView({ email, name, initial }: { email: string; name: string; in
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
   const now = businessNow();
+<<<<<<< refs/heads/feature/your-account-your-bookings-and-cancelling-ui
+=======
+  // The server has not said yet who this is: a reload must not send a signed-in customer to sign in.
+  if (!session && !demo && !ready) return null;
+  if (!session && !demo) return <Navigate to="/sign-in?next=/account" replace />;
+  const email = (session?.email ?? DEMO_GUEST).toLowerCase();
+  let mine = all.filter((b) => (b.email ?? "").toLowerCase() === email);
+  if (mine.length === 0 && demo) mine = all.filter((b) => (b.email ?? "").toLowerCase() === DEMO_GUEST);
+>>>>>>> refs/heads/main
   const stamp = (b: Booking) => `${b.date} ${b.start}`;
   const coming = items.filter((b) => isComing(b, now)).sort((a, b) => stamp(a).localeCompare(stamp(b)));
   const past = items.filter((b) => !isComing(b, now)).sort((a, b) => stamp(b).localeCompare(stamp(a)));

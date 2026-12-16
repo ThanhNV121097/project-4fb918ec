@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -29,8 +30,8 @@ func Up(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, lockID); err != nil {
-		return fmt.Errorf("migrate: lock: %w", err)
+	if err := lock(ctx, conn); err != nil {
+		return err
 	}
 	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, lockID) }()
 
@@ -62,6 +63,27 @@ func Up(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 		}
 	}
 	return nil
+}
+
+// lock asks for the advisory lock in short statements instead of one that
+// blocks: a session parked inside pg_advisory_lock keeps a snapshot open, and
+// CREATE INDEX CONCURRENTLY, run by the holder, waits for every older snapshot
+// in the database, so the two would wait for each other.
+func lock(ctx context.Context, conn *pgxpool.Conn) error {
+	for {
+		var got bool
+		if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, lockID).Scan(&got); err != nil {
+			return fmt.Errorf("migrate: lock: %w", err)
+		}
+		if got {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("migrate: lock: %w", ctx.Err())
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
 }
 
 func applied(ctx context.Context, conn *pgxpool.Conn) (map[string]bool, error) {

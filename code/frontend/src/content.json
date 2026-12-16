@@ -307,6 +307,11 @@
       },
       "signin": {
         "description": "Run the spa: bookings, the menu and the team.",
+        "error_customer": "This door is for the owner and the admins.",
+        "error_customer_link": "Guests sign in here",
+        "error_invalid": "Check your email address and password.",
+        "error_limited": "Too many attempts. Please try again later.",
+        "error_unreachable": "We could not sign you in. Please try again.",
         "lines": [
           "Today's bookings and who is on shift",
           "Treatments, prices and plans",
@@ -334,6 +339,7 @@
       }
     },
     "book": {
+      "admin_only": "Bookings are made from a customer account. Sign in as a customer to book.",
       "any": "Any available",
       "any_line": "Whoever is free at that time",
       "aside": "Pay at the spa, after your treatment.",
@@ -342,6 +348,7 @@
       "confirm": "Confirm booking",
       "confirm_sign_in": "Sign in to confirm",
       "description": "Choose a treatment, a therapist and a free time, and book it. Pay at the spa after your treatment.",
+      "failed": "We could not save your booking. Please try again, or call us.",
       "first_treatment": "Choose a treatment first.",
       "heading": "Book a treatment",
       "length": "Length",
@@ -360,7 +367,8 @@
       "step_treatment": "Choose a treatment",
       "step_you": "Your details",
       "taken": "Somebody has just taken that time. Please choose another.",
-      "title": "Book a treatment"
+      "title": "Book a treatment",
+      "too_many": "Too many attempts. Please try again later."
     },
     "booking": {
       "ask": "Who to ask",
@@ -472,6 +480,14 @@
       "description": "Sign in to see, change or cancel your bookings at Sen Trắng Spa.",
       "email": "Email",
       "error": "Check your email address and password.",
+      "error_email": "Enter a valid email address.",
+      "error_long": "Your password is too long. Please use a shorter one.",
+      "error_name": "Enter your name.",
+      "error_network_in": "We could not sign you in. Please try again.",
+      "error_network_up": "We could not create your account. Please try again.",
+      "error_rate": "Too many attempts. Please try again later.",
+      "error_short": "Your password needs at least 8 characters.",
+      "error_taken": "That email address is already in use. Sign in instead, or use another address.",
       "frame_left": "See every booking",
       "frame_right": "Cancel online",
       "frame_title": "Your bookings, kept.",
@@ -487,6 +503,7 @@
       "perk_fast": "Book faster next time",
       "perk_see": "See every booking you have made",
       "phone": "Phone (optional)",
+      "sending": "One moment…",
       "submit": "Sign in",
       "title": "Sign in"
     },
