@@ -1,10 +1,12 @@
 package server
 
 import (
+	"errors"
 	"io"
 	"log"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -90,18 +92,25 @@ func (a *authAPI) signIn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	email := strings.ToLower(strings.TrimSpace(*req.Email))
+	// One bcrypt check always runs, against the account's hash or a dummy, so
+	// an unknown address answers as slowly as a wrong password.
 	hash := dummyHash()
-	acct, err := a.store.UserByEmail(r.Context(), email)
-	found := err == nil
-	switch {
-	case found:
-		hash = acct.PasswordHash
-	case email != "" && !isNotFound(err):
-		apikit.Fail(w, r, err)
-		return
+	var acct auth.Account
+	found := false
+	if email != "" {
+		var err error
+		acct, err = a.store.UserByEmail(r.Context(), email)
+		switch {
+		case err == nil:
+			found = true
+			hash = acct.PasswordHash
+		case !errors.Is(err, auth.ErrNotFound):
+			apikit.Fail(w, r, err)
+			return
+		}
 	}
 	matched := password.Check(hash, *req.Password)
-	if !found || email == "" || *req.Password == "" || !matched {
+	if !found || *req.Password == "" || !matched {
 		apikit.Write(w, r, apikit.E(http.StatusUnauthorized, apikit.CodeUnauth, badCredentials,
 			apikit.Detail{Code: "INVALID_CREDENTIALS"}))
 		return
@@ -166,19 +175,8 @@ func tooManyAttempts(w http.ResponseWriter, r *http.Request, wait time.Duration)
 	if secs < 1 {
 		secs = 1
 	}
-	w.Header().Set("Retry-After", itoa(secs))
+	w.Header().Set("Retry-After", strconv.Itoa(secs))
 	apikit.Write(w, r, apikit.E(http.StatusTooManyRequests, apikit.CodeRateLimited, "Too many attempts. Please try again later."))
-}
-
-func itoa(n int) string {
-	var b [20]byte
-	i := len(b)
-	for n > 0 {
-		i--
-		b[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(b[i:])
 }
 
 // requireJSON refuses a body that is not declared as JSON.
@@ -189,5 +187,3 @@ func requireJSON(r *http.Request) *apikit.Error {
 	}
 	return nil
 }
-
-func isNotFound(err error) bool { return err == auth.ErrNotFound }
