@@ -1,133 +1,135 @@
 {
   "collections": {
-    "products": {
-      "label": "Products",
+    "treatments": {
+      "label": "Treatments",
       "fields": [
-        {
-          "key": "image",
-          "label": "Photograph",
-          "type": "image",
-          "section": "Basics",
-          "hint": "A photograph of the thing on a plain pale backdrop. It fills its pastel tile."
-        },
-        {
-          "key": "name",
-          "label": "Name",
-          "type": "text",
-          "required": true,
-          "section": "Basics"
-        },
-        {
-          "key": "category",
-          "label": "Department",
-          "type": "ref:categories",
-          "section": "Basics"
-        },
-        {
-          "key": "price",
-          "label": "Price",
-          "type": "price",
-          "currency": "VND",
-          "section": "Basics"
-        },
-        {
-          "key": "was",
-          "label": "Price before",
-          "type": "price",
-          "currency": "VND",
-          "section": "Basics",
-          "hint": "Shown struck through beside the price. Leave empty when nothing was reduced."
-        },
-        {
-          "key": "fact",
-          "label": "One fact under the name",
-          "type": "text",
-          "section": "Basics",
-          "hint": "A size, a capacity, how long it lasts — what a buyer compares by."
-        },
-        {
-          "key": "stock",
-          "label": "In stock",
-          "type": "number",
-          "section": "Basics"
-        },
-        {
-          "key": "status",
-          "label": "Status",
-          "type": "text",
-          "options": [
-            [
-              "draft",
-              "Draft"
-            ],
-            [
-              "live",
-              "Live"
-            ]
-          ],
-          "section": "Basics"
-        },
-        {
-          "key": "deal",
-          "label": "A best seller",
-          "type": "bool",
-          "section": "Basics",
-          "hint": "Shown among the best sellers on the home page; the first two lead the hero."
-        },
-        {
-          "key": "description",
-          "label": "Description",
-          "type": "longtext",
-          "section": "Basics"
-        },
-        {
-          "key": "options",
-          "label": "Options",
-          "type": "list",
-          "section": "Details",
-          "hint": "Colours or sizes a buyer chooses between."
-        },
-        {
-          "key": "material",
-          "label": "Made of",
-          "type": "text",
-          "section": "Details"
-        },
-        {
-          "key": "care",
-          "label": "Care",
-          "type": "longtext",
-          "section": "Details"
-        },
-        {
-          "key": "image_back",
-          "label": "A second picture",
-          "type": "image",
-          "section": "More pictures"
-        },
-        {
-          "key": "image_detail",
-          "label": "A detail",
-          "type": "image",
-          "section": "More pictures"
-        }
+        { "key": "image", "label": "Card photograph", "type": "image", "section": "Basics", "hint": "The treatment in use, portrait. It fills the pastel tile on the cards." },
+        { "key": "name", "label": "Name", "type": "text", "required": true, "section": "Basics", "max": 60 },
+        { "key": "category", "label": "Kind of care", "type": "ref:categories", "section": "Basics", "required": true },
+        { "key": "summary", "label": "One line", "type": "text", "section": "Basics", "max": 110, "hint": "What it is, in one line, under the name on the card." },
+        { "key": "minutes", "label": "Length (minutes)", "type": "number", "section": "Basics", "required": true, "hint": "60 or 90." },
+        { "key": "price", "label": "Price for that length", "type": "price", "currency": "VND", "section": "Basics", "required": true },
+        { "key": "minutes_long", "label": "Longer length (minutes)", "type": "number", "section": "Basics", "hint": "90 where a longer version is offered; 0 where not." },
+        { "key": "price_long", "label": "Price for the longer length", "type": "price", "currency": "VND", "section": "Basics" },
+        { "key": "popular", "label": "A favourite", "type": "bool", "section": "Basics", "hint": "Shown on the home page; the first two lead the hero." },
+        { "key": "status", "label": "Status", "type": "text", "options": [["draft", "Draft"], ["live", "Bookable"]], "section": "Basics" },
+        { "key": "description", "label": "Description", "type": "longtext", "section": "Details", "max": 600 },
+        { "key": "steps", "label": "Steps", "type": "list", "section": "Details", "hint": "One step per line, written Title: what happens." },
+        { "key": "herbs", "label": "What is in it", "type": "list", "section": "Details" },
+        { "key": "good_for", "label": "Good for", "type": "list", "section": "Details" },
+        { "key": "aftercare", "label": "Before and after", "type": "longtext", "section": "Details", "max": 400 },
+        { "key": "image_back", "label": "Second picture", "type": "image", "section": "More pictures", "hint": "What the treatment uses, alone. Shown under the pointer and in the gallery." },
+        { "key": "image_detail", "label": "A third picture", "type": "image", "section": "More pictures" },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
       ]
     },
     "categories": {
-      "label": "Departments",
+      "label": "Kinds of care",
       "fields": [
-        {
-          "key": "image",
-          "label": "Picture for the circle",
-          "type": "image",
-          "hint": "A photograph of one thing from the department, on a plain pale backdrop. It fills a disc."
-        },
-        {
-          "key": "name",
-          "label": "Name",
-          "type": "text",
-          "required": true
-        }
+        { "key": "name", "label": "Name", "type": "text", "required": true, "max": 40 },
+        { "key": "blurb", "label": "One line", "type": "text", "max": 140 },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 }
+      ]
+    },
+    "therapists": {
+      "label": "Therapists",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true, "section": "Person", "max": 60 },
+        { "key": "role", "label": "Role", "type": "text", "section": "Person", "max": 60 },
+        { "key": "bio", "label": "A few words about them", "type": "longtext", "section": "Person", "max": 400 },
+        { "key": "joined", "label": "Joined (year)", "type": "number", "section": "Person" },
+        { "key": "categories", "label": "Does", "type": "list", "section": "Person", "hint": "Kinds of care this person gives: facial, body, hair, herbal." },
+        { "key": "status", "label": "Status", "type": "text", "options": [["live", "Taking bookings"], ["away", "Away"]], "section": "Person" },
+        { "key": "days", "label": "Works on", "type": "list", "section": "Working week", "hint": "mon, tue, wed, thu, fri, sat, sun." },
+        { "key": "shift_start", "label": "Starts", "type": "text", "section": "Working week", "max": 5, "hint": "24-hour time, such as 09:00." },
+        { "key": "shift_end", "label": "Finishes", "type": "text", "section": "Working week", "max": 5, "hint": "24-hour time, such as 17:00." },
+        { "key": "days_off", "label": "Days off", "type": "list", "section": "Working week", "hint": "Dates as 2026-12-24. Nobody can book this person on them." },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
+      ]
+    },
+    "bookings": {
+      "label": "Bookings",
+      "fields": [
+        { "key": "reference", "label": "Reference", "type": "text", "readonly": true, "section": "Booking", "max": 20 },
+        { "key": "customer", "label": "Guest", "type": "text", "required": true, "section": "Guest", "max": 80, "private": true },
+        { "key": "email", "label": "Email", "type": "text", "section": "Guest", "max": 120, "private": true },
+        { "key": "phone", "label": "Phone", "type": "text", "section": "Guest", "max": 30, "private": true },
+        { "key": "note", "label": "Note from the guest", "type": "longtext", "section": "Guest", "max": 300, "private": true },
+        { "key": "treatment", "label": "Treatment", "type": "ref:treatments", "required": true, "section": "Booking" },
+        { "key": "minutes", "label": "Length (minutes)", "type": "number", "section": "Booking" },
+        { "key": "therapist", "label": "Therapist", "type": "ref:therapists", "required": true, "section": "Booking" },
+        { "key": "date", "label": "Day", "type": "text", "required": true, "section": "Booking", "max": 10, "hint": "As 2026-12-24." },
+        { "key": "start", "label": "Starts", "type": "text", "required": true, "section": "Booking", "max": 5, "hint": "24-hour time, such as 14:30." },
+        { "key": "end", "label": "Ends", "type": "text", "readonly": true, "section": "Booking", "max": 5 },
+        { "key": "price", "label": "To pay at the spa", "type": "price", "currency": "VND", "readonly": true, "section": "Booking" },
+        { "key": "status", "label": "Status", "type": "text", "options": [["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"]], "section": "Booking" },
+        { "key": "placed_at", "label": "Booked on", "type": "text", "readonly": true, "section": "Booking", "max": 40 },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 }
+      ]
+    },
+    "reviews": {
+      "label": "Guest reviews",
+      "fields": [
+        { "key": "name", "label": "First name", "type": "text", "required": true, "max": 40 },
+        { "key": "treatment", "label": "Treatment", "type": "ref:treatments" },
+        { "key": "rating", "label": "Stars (1–5)", "type": "number", "required": true },
+        { "key": "date", "label": "Date", "type": "text", "max": 10, "hint": "As 2026-11-20." },
+        { "key": "body", "label": "What they said", "type": "longtext", "required": true, "max": 320 },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
+      ]
+    },
+    "plans": {
+      "label": "Plans to compare",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true, "max": 40 },
+        { "key": "tagline", "label": "One line", "type": "text", "max": 110 },
+        { "key": "visits", "label": "Visits included", "type": "number", "required": true },
+        { "key": "minutes", "label": "Minutes a visit", "type": "number" },
+        { "key": "price", "label": "Price for all visits", "type": "price", "currency": "VND", "required": true },
+        { "key": "valid_days", "label": "Use within (days)", "type": "number" },
+        { "key": "perks", "label": "What is included", "type": "list" },
+        { "key": "best_for", "label": "Suits", "type": "text", "max": 110 },
+        { "key": "featured", "label": "Most chosen", "type": "bool" },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
+      ]
+    },
+    "gallery": {
+      "label": "Gallery",
+      "fields": [
+        { "key": "image", "label": "Photograph", "type": "image", "required": true },
+        { "key": "caption", "label": "Caption", "type": "text", "max": 90 },
+        { "key": "kind", "label": "Shows", "type": "text", "options": [["treatment", "A treatment"], ["herbs", "What goes into it"], ["space", "The room"]] },
+        { "key": "featured", "label": "On the home page", "type": "bool", "hint": "The first three of these make the mosaic on the home page." },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
+      ]
+    },
+    "faqs": {
+      "label": "Questions",
+      "fields": [
+        { "key": "question", "label": "Question", "type": "text", "required": true, "max": 120 },
+        { "key": "answer", "label": "Answer", "type": "longtext", "required": true, "max": 400 },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
+      ]
+    },
+    "settings": {
+      "label": "Booking rules",
+      "fields": [
+        { "key": "open", "label": "Opens", "type": "text", "required": true, "section": "Hours", "max": 5, "hint": "24-hour time, such as 09:00." },
+        { "key": "close", "label": "Closes", "type": "text", "required": true, "section": "Hours", "max": 5, "hint": "The last treatment ends by this time." },
+        { "key": "slot_step", "label": "Start times every (minutes)", "type": "number", "section": "Hours" },
+        { "key": "buffer_minutes", "label": "Gap between guests (minutes)", "type": "number", "section": "Rules", "hint": "Kept free for the therapist between two bookings." },
+        { "key": "lead_minutes", "label": "Book at least (minutes) ahead", "type": "number", "section": "Rules" },
+        { "key": "days_ahead", "label": "Book up to (days) ahead", "type": "number", "section": "Rules" },
+        { "key": "cancel_hours", "label": "Guests may cancel until (hours before)", "type": "number", "section": "Rules" },
+        { "key": "auto_confirm", "label": "Confirm bookings at once", "type": "bool", "section": "Rules", "hint": "Off means each booking waits for the owner." },
+        { "key": "updated_at", "label": "Updated", "type": "text", "readonly": true, "max": 40 },
+        { "key": "_invented", "label": "Made up", "type": "list", "hidden": true }
       ]
     }
   }
