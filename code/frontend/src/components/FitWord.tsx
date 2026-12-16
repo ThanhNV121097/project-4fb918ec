@@ -29,7 +29,10 @@ export default function FitWord({ k, className = "" }: { k: string; className?: 
     };
     fit();
     const seen = new ResizeObserver(fit);
+    // The word is watched as well as its box: when Inter lands and the line grows,
+    // the box does not move, so only the word's own width says it has to be re-fit.
     seen.observe(el);
+    seen.observe(word);
     void document.fonts?.ready.then(fit);
     return () => {
       seen.disconnect();
