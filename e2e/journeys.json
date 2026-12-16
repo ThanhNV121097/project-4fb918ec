@@ -275,6 +275,42 @@
         }
       ],
       "story": "Make a booking: bookings, free times and confirmation"
+    },
+    {
+      "name": "Signed-out visitor opens the schedule",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/schedule"
+        },
+        {
+          "action": "expect",
+          "text": "The week at a glance"
+        },
+        {
+          "action": "expect",
+          "text": "Who is in, and when they are free."
+        }
+      ],
+      "story": "This week: the schedule from free times"
+    },
+    {
+      "name": "Schedule shows the week's day picker and the table of therapists",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/schedule"
+        },
+        {
+          "action": "expect",
+          "text": "Therapist"
+        },
+        {
+          "action": "expect",
+          "text": "Facial and herbal therapist"
+        }
+      ],
+      "story": "This week: the schedule from free times"
     }
   ]
 }
