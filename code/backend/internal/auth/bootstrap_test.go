@@ -16,8 +16,9 @@ import (
 func captureLog(t *testing.T) *bytes.Buffer {
 	t.Helper()
 	var buf bytes.Buffer
+	orig := log.Writer()
 	log.SetOutput(&buf)
-	t.Cleanup(func() { log.SetOutput(log.Writer()) })
+	t.Cleanup(func() { log.SetOutput(orig) })
 	return &buf
 }
 
