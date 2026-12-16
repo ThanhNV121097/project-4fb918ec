@@ -59,16 +59,14 @@ export default function AdminOverview() {
       }, {
         title: useContent("pages.admin.overview.next"),
         content: (
-          <ul className="flex flex-col divide-y divide-line text-sm">
-            {coming.slice(0, 6).map((b) => (
-              <li key={b.id} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-baseline">
-                <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>
-                <Link to="/admin/bookings" className="break-words font-medium hover:underline">{b.customer}</Link>
-                <span className="break-words">{nameOf(b.treatment)}</span>
-                <span className="break-words text-ink-soft">{shortName(team.find((p) => p.id === b.therapist)?.name ?? "")}</span>
-              </li>
+          <div className="flex flex-col gap-2 text-sm">
+            {coming.slice(0, 4).map((b) => (
+              <p key={b.id} className="break-words">
+                <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>{" — "}
+                <Link to="/admin/bookings" className="font-medium hover:underline">{b.customer}</Link>, {nameOf(b.treatment)} <span className="text-ink-soft">({shortName(team.find((p) => p.id === b.therapist)?.name ?? "")})</span>
+              </p>
             ))}
-          </ul>
+          </div>
         ),
       }, {
         title: useContent("pages.admin.overview.most"),
