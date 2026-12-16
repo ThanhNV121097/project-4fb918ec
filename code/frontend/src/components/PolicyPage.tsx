@@ -31,13 +31,13 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
   return (
-    <article className={`mx-auto w-full max-w-prose px-6 py-16 md:py-24 ${className}`} data-policy={name}>
-      <T k={`${base}.title`} as="h1" className="font-display text-4xl text-ink md:text-5xl" />
-      {updated && <T k={`${base}.updated`} as="p" className="mt-4 text-sm text-ink-soft" />}
+    <article className={`w-full max-w-[44rem] py-12 md:py-20 ${className}`} data-policy={name}>
+      <T k={`${base}.title`} as="h1" className="text-[length:var(--size-h1)] leading-[1.02] text-ink" />
+      {updated && <T k={`${base}.updated`} as="p" className="mt-5 border-b border-line pb-6 text-sm text-ink-soft" />}
       {sections.map((s, i) => (
-        <section key={i} className="mt-10">
-          {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="font-display text-2xl text-ink" />}
-          {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="mt-3 whitespace-pre-line leading-relaxed text-ink" />}
+        <section key={i} className="mt-8 grid gap-3 border-b border-line pb-8 md:grid-cols-[12rem_1fr] md:gap-8">
+          {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="text-lg leading-tight text-ink" />}
+          {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="whitespace-pre-line text-[15px] leading-relaxed text-ink" />}
         </section>
       ))}
     </article>
