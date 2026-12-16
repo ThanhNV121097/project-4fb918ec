@@ -41,7 +41,7 @@ export default function AdminSignIn() {
             <CardDescription><T k="pages.admin.signin.description" /></CardDescription>
           </CardHeader>
           <CardContent>
-            <SignInForm to="/admin" roles={[["admin", useContent("pages.admin.signin.role")]]} note={<T k="pages.admin.signin.note" />} />
+            <SignInForm to="/admin" roles={["admin"]} note={<T k="pages.admin.signin.note" />} />
           </CardContent>
         </Card>
       </div>
