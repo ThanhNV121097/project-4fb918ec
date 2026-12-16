@@ -232,6 +232,14 @@
       "categories": {
         "title": "Kinds of care"
       },
+      "denied": {
+        "account": "Your account",
+        "line": "This side of Sen Trắng Spa is for the owner and the admins. Your bookings, and the way to cancel one, are in your account.",
+        "owner": "Owner sign-in",
+        "photo_alt": "A rolled white towel, a yellow rose, oil and a candle on a bamboo mat",
+        "signed_in": "Signed in as",
+        "title": "You do not have access to this area"
+      },
       "faqs": {
         "search": "Search the questions",
         "title": "Questions"
