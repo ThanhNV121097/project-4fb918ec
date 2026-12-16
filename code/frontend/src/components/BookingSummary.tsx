@@ -17,7 +17,7 @@ export default function BookingSummary({ treatment, kind, minutes, therapist, da
   treatment?: Treatment;
   kind?: string;
   minutes: number;
-  therapist?: string;
+  therapist?: ReactNode;
   date?: string;
   start?: string;
   price?: number;
