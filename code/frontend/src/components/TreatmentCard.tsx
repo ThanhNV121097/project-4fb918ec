@@ -33,13 +33,13 @@ export default function TreatmentCard({ treatment: t, kind }: { treatment: Treat
       <Link to={`/treatments/${t.id}`} data-testid={`card-${t.id}`} className="group flex flex-1 flex-col">
         <ProductImage src={t.image} hover={t.image_back} alt={t.name} aspect="4/5" className="rounded-[var(--radius-sm)]" />
         <span className="mt-3 flex flex-col gap-0.5 px-1 text-[0.9375rem] text-ink sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-          <span className="min-w-0 break-words font-medium underline-offset-4 group-hover:underline">{t.name}</span>
+          <span className="line-clamp-3 min-w-0 break-words font-medium underline-offset-4 group-hover:underline">{t.name}</span>
           <span className="shrink-0 tabular-nums">
             {lengths.length > 1 && <T k="card.from" className="mr-1 text-[0.8125rem] text-ink-soft" />}
             {formatPrice(t.price)}
           </span>
         </span>
-        <span className="mt-1 min-w-0 break-words px-1 text-[0.8125rem] leading-snug text-ink-soft">{t.summary}</span>
+        <span className="mt-1 line-clamp-4 min-w-0 break-words px-1 text-[0.8125rem] leading-snug text-ink-soft">{t.summary}</span>
         <span className="mt-auto flex flex-wrap items-center gap-x-1.5 px-1 pt-3 text-[0.8125rem] text-ink">
           <Icon name="hours" size={14} />
           <span className="tabular-nums">{lengths.map((l) => l.minutes).join(" / ")}</span>
