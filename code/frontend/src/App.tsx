@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import AdminLoading from "./components/AdminLoading";
 import ContactDock from "./components/ContactDock";
+import OwnerRefused from "./components/OwnerRefused";
 import { Motion } from "./motion";
 import RequireRole from "./components/RequireRole";
 import SiteFooter from "./components/SiteFooter";
@@ -52,14 +53,14 @@ const AdminTreatments = lazy(() => import("./pages/AdminTreatments"));
  * The home page's header carries THE NAME ACROSS THE WHOLE PAGE; every other
  * page keeps the thin row and leaves the name to the footer.
  */
-function Shell() {
+function Shell({ children }: { children?: ReactNode }) {
   const home = useLocation().pathname === "/";
   return (
     <div className="min-h-screen overflow-x-clip bg-ground font-body text-ink">
       {/* The motion the owner chose, on every page (src/motion). */}
       <Motion />
       <SiteHeader wordmark={home} />
-      <main className="mx-auto max-w-page px-[var(--gutter)]"><Outlet /></main>
+      <main className="mx-auto max-w-page px-[var(--gutter)]">{children ?? <Outlet />}</main>
       <SiteFooter band={home} />
       <ContactDock />
     </div>
@@ -70,11 +71,17 @@ function Shell() {
  * The owner's door. Signed out, a visitor is sent to sign in; signed in as a
  * guest, to the notice that this side is for the owner and the admins.
  * Through the scaffold's own session (src/lib/session.ts) and nothing else.
+ * The refusal is a whole screen in the guest's own shell, never the owner's
+ * page, which is not drawn for anybody without the admin role.
  */
 function OwnerOnly({ children }: { children: ReactNode }) {
   const session = useSession();
+  // Fetched while the owner works, so signing out lands on a drawn sign-in, not a blank screen.
+  useEffect(() => {
+    void import("./pages/AdminSignIn");
+  }, []);
   if (!session) return <Navigate to="/admin/sign-in" replace />;
-  return <RequireRole roles={["admin"]}>{children}</RequireRole>;
+  return <RequireRole roles={["admin"]} fallback={<Shell><OwnerRefused /></Shell>}>{children}</RequireRole>;
 }
 
 /**
