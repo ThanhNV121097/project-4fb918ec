@@ -95,7 +95,7 @@ export default function Book() {
   return (
     <div className="pb-8">
       <PageHead k="pages.book.heading" aside={<T k="pages.book.aside" />} />
-      <div className="grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16 xl:grid-cols-[1fr_26rem]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,42rem)_24rem] lg:justify-between lg:gap-16 xl:grid-cols-[minmax(0,42rem)_26rem]">
         <ol className="min-w-0">
           <TreatmentStep treatments={treatments} kinds={kinds} c={c} patch={patch} />
           <TherapistStep c={c} patch={patch} />
