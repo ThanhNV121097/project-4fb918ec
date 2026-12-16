@@ -73,7 +73,8 @@ Check: fetch_url
 **When**: the migration and seed files under `code/backend/` are searched for the example references of `bookings.json` and for any insert into `bookings`
 **Then**: no match outside a `_test.go` file or a `testdata/` file; no migration or seed statement inserts into `bookings`
 Traces: SC-8 (DATA-001 AC-8)
-Check: manual — reading repository source is not an instrument in the listed set; a `_test.go` that greps the migrations, run through `run_tests`, would answer it. UNVERIFIED until such a test exists.
+Check: manual
+Why manual: reading repository source is not an instrument in the listed set. A `_test.go` that greps the migrations, run through `run_tests`, would answer it; until such a test exists this case is UNVERIFIED.
 
 **Scenario**: A record added after seeding is last in the default order
 **Given**: a seeded database; the owner's session; the faqs collection read with no sort as L1
