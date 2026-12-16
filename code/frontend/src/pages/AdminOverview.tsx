@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useContent } from "../editable";
 import OverviewPage from "../components/admin/OverviewPage";
-import { Badge } from "../components/admin";
 import { useCollection } from "../data";
 import { businessNow, formatDate, formatPrice } from "../lib/format";
 import { addDays, isUpcoming } from "../lib/booking";
@@ -41,17 +40,14 @@ export default function AdminOverview() {
       panels={[{
         title: useContent("pages.admin.overview.next"),
         content: (
-          <ul aria-label={col[0]} className="divide-y divide-line text-sm">
-            {coming.slice(0, 8).map((b) => (
-              <li key={b.id} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 py-2.5 md:grid-cols-[10rem_1fr_1fr_8rem_auto]">
-                <span className="tabular-nums">{formatDate(b.date, "medium")}, {clock(b.start)}</span>
-                <Link to="/admin/bookings" className="line-clamp-2 min-w-0 font-medium wrap-anywhere hover:underline">{b.customer}</Link>
-                <span className="line-clamp-2 hidden min-w-0 text-ink-soft wrap-anywhere md:block">{treatments.find((t) => t.id === b.treatment)?.name}</span>
-                <span className="hidden text-ink-soft md:block">{shortName(team.find((p) => p.id === b.therapist)?.name ?? "")}</span>
-                <Badge tone="good">{b.status}</Badge>
-              </li>
+          <div className="flex flex-col gap-2 text-sm">
+            {coming.slice(0, 3).map((b) => (
+              <p key={b.id} className="break-words">
+                <span className="tabular-nums text-ink-soft">{formatDate(b.date, "medium")}, {clock(b.start)}</span>{" — "}
+                <Link to="/admin/bookings" className="font-medium hover:underline">{b.customer}</Link>, {treatments.find((t) => t.id === b.treatment)?.name} <span className="text-ink-soft">({shortName(team.find((p) => p.id === b.therapist)?.name ?? "")})</span>
+              </p>
             ))}
-          </ul>
+          </div>
         ),
       }]}
     />
