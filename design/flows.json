@@ -1,87 +1,65 @@
 [
   {
-    "name": "Open the first thing from its frame on the hero",
+    "name": "Book the first hero treatment, from the home page to the confirmation",
+    "auth": true,
     "steps": [
-      {
-        "action": "open",
-        "path": "/"
-      },
-      {
-        "action": "click",
-        "selector": "[data-testid='hero-stoneware-teapot']"
-      },
-      {
-        "action": "expect",
-        "selector": "[data-testid='product-name']",
-        "text": "Stoneware Teapot"
-      }
+      { "action": "open", "path": "/" },
+      { "action": "click", "selector": "[data-testid='hero-signature-lotus-facial']" },
+      { "action": "expect", "selector": "[data-testid='product-name']", "text": "Signature Lotus Facial" },
+      { "action": "click", "selector": "[data-testid='product-add']" },
+      { "action": "click", "selector": "[data-testid='first-free-time']" },
+      { "action": "type", "selector": "#guest-phone", "value": "0905 000 000" },
+      { "action": "click", "selector": "[data-testid='confirm-booking']" },
+      { "action": "expect", "selector": "[data-testid='booking-reference']" }
     ]
   },
   {
-    "name": "From the best sellers to the whole shop",
+    "name": "Narrow the menu to hair wash",
     "steps": [
-      {
-        "action": "open",
-        "path": "/"
-      },
-      {
-        "action": "click",
-        "selector": "[data-testid='best-all']"
-      },
-      {
-        "action": "expect",
-        "selector": "[data-testid='shop-count']"
-      }
+      { "action": "open", "path": "/treatments" },
+      { "action": "click", "selector": "[data-testid='kind-hair']" },
+      { "action": "expect", "selector": "[data-testid='card-herbal-hair-wash']" }
     ]
   },
   {
-    "name": "Put a thing in the bag and check out",
+    "name": "Book a treatment from its own page",
+    "auth": true,
     "steps": [
-      {
-        "action": "open",
-        "path": "/shop/stoneware-teapot"
-      },
-      {
-        "action": "click",
-        "selector": "[data-testid='product-add']"
-      },
-      {
-        "action": "open",
-        "path": "/bag"
-      },
-      {
-        "action": "expect",
-        "selector": "[data-testid='bag-line-stoneware-teapot']"
-      },
-      {
-        "action": "click",
-        "selector": "[data-testid='bag-checkout']"
-      },
-      {
-        "action": "expect",
-        "selector": "[data-testid='place-order']"
-      }
+      { "action": "open", "path": "/treatments/signature-lotus-facial" },
+      { "action": "click", "selector": "[data-testid='product-add']" },
+      { "action": "click", "selector": "[data-testid='first-free-time']" },
+      { "action": "type", "selector": "#guest-phone", "value": "0905 000 000" },
+      { "action": "click", "selector": "[data-testid='confirm-booking']" },
+      { "action": "expect", "selector": "[data-testid='booking-reference']" }
     ]
   },
   {
-    "name": "Add the featured thing with the accent button",
+    "name": "Cancel an upcoming booking",
+    "auth": true,
     "steps": [
-      {
-        "action": "open",
-        "path": "/"
-      },
-      {
-        "action": "click",
-        "selector": "[data-testid='detail-add']"
-      },
-      {
-        "action": "open",
-        "path": "/bag"
-      },
-      {
-        "action": "expect",
-        "selector": "[data-testid='bag-line-stoneware-teapot']"
-      }
+      { "action": "open", "path": "/account" },
+      { "action": "click", "selector": "[data-testid='cancel-bk-1016']" },
+      { "action": "click", "selector": "[data-testid='confirm-cancel-bk-1016']" },
+      { "action": "expect", "selector": "[data-testid='account-empty']" }
+    ]
+  },
+  {
+    "name": "Compare the plans, then book",
+    "steps": [
+      { "action": "open", "path": "/pricing" },
+      { "action": "expect", "selector": "[data-testid='plans-table']" },
+      { "action": "click", "selector": "[data-testid='pricing-book']" },
+      { "action": "expect", "selector": "[data-testid='booking-summary']" }
+    ]
+  },
+  {
+    "name": "A guest signs in",
+    "steps": [
+      { "action": "open", "path": "/sign-in" },
+      { "action": "type", "selector": "#signin-email", "value": "linh.tran@example.com" },
+      { "action": "type", "selector": "#signin-password", "value": "lotus2026" },
+      { "action": "click", "selector": "[data-testid='signin-submit']" },
+      { "action": "expect", "selector": "[data-testid='account-name']" }
     ]
   }
 ]

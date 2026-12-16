@@ -1,0 +1,10 @@
+[
+  { "id": "how-to-book", "question": "How do I book?", "answer": "Choose a treatment, a therapist and a free time on the booking page. You sign in at the last step, so that you can see and cancel your booking later.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "cancel", "question": "How late can I cancel?", "answer": "Up to four hours before your start time, from your account. Inside four hours, call or message us and we will do what we can.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "pay", "question": "When do I pay?", "answer": "At the spa, after your treatment. Nothing is paid online and nothing is taken when you book.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "confirmed", "question": "Is my booking confirmed straight away?", "answer": "Yes. When you press confirm the time is yours, and it shows in your account at once.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "late", "question": "What if I am late?", "answer": "We hold your time for 15 minutes. After that your treatment is shortened, so the next guest is not kept waiting.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "choose-therapist", "question": "Can I choose my therapist?", "answer": "Yes. Pick a person, or choose Any available and we give you whoever is free at that time.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "gap", "question": "Why are some times missing?", "answer": "Each therapist has 15 minutes between two guests to reset the room, and starts a treatment only if it can finish before the end of their shift.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" },
+  { "id": "pregnant", "question": "Can I come if I am pregnant?", "answer": "Often yes. Tell us when you book. Some treatments are changed or left out, and a few need your doctor's okay first.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed" }
+]

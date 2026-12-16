@@ -12,9 +12,15 @@
   --ground: #F7F7F7;
   --surface: #FFFFFF;
   --ink: #181818;
-  --ink-soft: #8A8A8A;
-  --accent: #E74421;
+  /* The template's #8A8A8A read 3.2:1 on its own ground; this is the same
+     grey taken down to 5.6:1 so a caption is readable on the page and on
+     every tint. */
+  --ink-soft: #636363;
+  /* Lotus coral: the template's one warm red, moved a little towards the
+     pink of the sen flower and darkened to 4.7:1 against white capitals. */
+  --accent: #CF3E36;
   --accent-ink: #FFFFFF;
+  --accent-soft: #F9E2DD;
   /* WHAT IS ABOUT TO BE LOST, and nothing else. A site's palette is the four
      colours its owner chose and this is not one of them: it is the colour of
      a delete button and of a field that failed, which have to read as that
@@ -97,9 +103,11 @@
   --picture-ground: var(--surface);
   --picture-ink: var(--ink-soft);
 
-  /* THE TINTS a bottle stands on: lilac, pale blue, butter, peach. */
-  --tint-1: #E9E6F7;
-  --tint-2: #E4F3F6;
+  /* THE TINTS a treatment's tile is mounted on: lotus pink, celadon,
+     butter (turmeric) and peach clay. Lilac and pale blue of the template
+     became the two that belong to a lotus pond. */
+  --tint-1: #F7E4E6;
+  --tint-2: #E3EFE7;
   --tint-3: #FEEFD0;
   --tint-4: #F5E7DE;
   /* The quiet band behind the hero's two photographs, type laid on a
@@ -108,7 +116,12 @@
   --on-photo: #FFFFFF;
   --photo-deep: #B9AFA6;
   --frame: rgba(255, 255, 255, 0.72);
-  --frame-fill: rgba(40, 32, 28, 0.28);
+  /* The frame's fill is a haze through the middle, where the photograph's
+     subject shows, and deeper at its top and foot, where the words sit: the
+     contrast is made where the letters are, not by veiling the picture. */
+  --frame-fill: rgba(24, 18, 14, 0.22);
+  --frame-solid: rgba(24, 18, 14, 0.82);
+  --frame-wash: linear-gradient(to bottom, rgba(24, 18, 14, 0.7) 0%, rgba(24, 18, 14, 0.55) 28%, rgba(24, 18, 14, 0.2) 50%, rgba(24, 18, 14, 0.2) 66%, rgba(24, 18, 14, 0.62) 84%, rgba(24, 18, 14, 0.72) 100%);
   --frame-shadow: rgba(30, 24, 20, 0.9);
 }
 

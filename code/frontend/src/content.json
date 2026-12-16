@@ -1,224 +1,640 @@
 {
-  "site": {
-    "name": "Sample & Co.",
-    "logo": "",
-    "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time.",
-    "locale": "vi-VN"
+  "_invented": [
+    "policies",
+    "home.story",
+    "home.detail",
+    "pages.about.story",
+    "pages.about.frame_title",
+    "pages.pricing.note",
+    "pages.signin.perk_cancel",
+    "pages.booking.email_line",
+    "pages.contact.form_line",
+    "pages.treatments.band_line"
+  ],
+  "book": {
+    "minutes": "min",
+    "more_days": "Show more days",
+    "not_yet": "Not chosen yet",
+    "pay_note": "Nothing is paid online.",
+    "summary_empty": "Your booking will appear here as you choose.",
+    "total": "To pay at the spa"
   },
-  "nav": {
-    "links": [
-      {
-        "label": "Home",
-        "href": "/"
-      },
-      {
-        "label": "Shop",
-        "href": "/shop"
-      },
-      {
-        "label": "Contact",
-        "href": "/contact"
-      }
-    ],
-    "cta": {
-      "label": "Shop",
-      "href": "/shop"
-    },
-    "menu": {
-      "open": "Open menu",
-      "close": "Close menu"
-    }
-  },
-  "header": {
-    "left": "A short range, chosen one at a time",
-    "right": "For the kitchen, the house and the desk",
-    "account": "Shop sign-in",
-    "bag": "Bag"
-  },
-  "hero": {
-    "headline": "Sample & Co. — a short range, chosen one at a time",
-    "kind": "Kind",
-    "price": "Price",
-    "images": [
-      "",
-      ""
-    ]
-  },
-  "home": {
-    "story": {
-      "title": "Made to be used. Chosen to last.",
-      "line": "We keep the range short on purpose. Every one of these is something we use ourselves — and if we would not, it is not here.",
-      "images": [
-        "",
-        ""
-      ]
-    },
-    "best": {
-      "title": "Shop our best sellers",
-      "more": "See everything"
-    },
-    "mosaic": {
-      "title": "In use, every day",
-      "aside": "How the things on this shelf look after a year of mornings.",
-      "line": "Nothing here is for show. These are photographs of the range at work.",
-      "images": [
-        "",
-        "",
-        ""
-      ]
-    },
-    "detail": {
-      "title": "One thing, closely",
-      "image": ""
-    }
-  },
-  "footer": {
-    "line": "A short range, chosen one at a time, and sent the next working day.",
-    "departments": "Shop",
-    "help": "Help",
-    "contact": "Contact us",
-    "bag": "Your bag",
-    "admin": "Shop sign-in",
-    "image": ""
-  },
-  "credits": {
-    "label": "Photos"
+  "card": {
+    "book": "Book",
+    "from": "From"
   },
   "contact": {
-    "heading": "Ask us anything",
-    "phone": "",
-    "zalo": "",
-    "email": "",
-    "address": "",
-    "hours": "",
+    "address": "25 An Thượng 2, Ngũ Hành Sơn, Đà Nẵng",
     "dock": {
       "call": "Call us",
       "zalo": "Message us on Zalo"
     },
+    "email": "hello@sentrangspa.vn",
     "form": {
-      "name": "Your name",
-      "reply_to": "Phone or email",
+      "fields": {
+        "treatment": "Treatment you are asking about (optional)"
+      },
       "message": "Your message",
+      "name": "Your name",
+      "offline": "This form is not connected yet. Call or message us instead.",
+      "reply_to": "Phone or email",
       "send": "Send",
       "sending": "Sending…",
-      "sent": "Thank you — we have your message and will answer soon.",
-      "offline": "This form is not connected yet — call or message us instead.",
-      "fields": {
-        "address": "Where to deliver"
-      }
+      "sent": "Thank you. We have your message and will answer soon."
+    },
+    "hours": "Every day, 9:00–21:00",
+    "phone": "0905 123 456",
+    "zalo": "0905 123 456"
+  },
+  "credits": {
+    "label": "Photos"
+  },
+  "footer": {
+    "about": "About us",
+    "admin": "Staff sign-in",
+    "all": "All treatments",
+    "book": "Book a treatment",
+    "cancellation": "Cancelling a booking",
+    "contact": "Contact",
+    "gallery": "Gallery",
+    "image": "/images/home-footer.webp",
+    "kinds": "Treatments",
+    "line": "A small spa in An Thượng, Đà Nẵng. Book a treatment, a therapist and a time online; pay at the spa.",
+    "pricing": "Plans and prices",
+    "privacy": "Privacy",
+    "rules": "Good to know",
+    "schedule": "This week",
+    "site": "The spa",
+    "terms": "Terms of booking",
+    "visit": "Visit us"
+  },
+  "header": {
+    "account": "Your account",
+    "book": "Book",
+    "left": "A small spa by Mỹ Khê beach",
+    "right": "Facials, massage and herbal rituals. Open every day, 9:00–21:00",
+    "sign_in": "Sign in",
+    "zalo": "Message us on Zalo"
+  },
+  "hero": {
+    "headline": "Sen Trắng Spa — facials, massage and herbal rituals in Đà Nẵng",
+    "images": [
+      "",
+      ""
+    ],
+    "kind": "Care",
+    "price": "From"
+  },
+  "home": {
+    "best": {
+      "more": "See every treatment",
+      "title": "Most booked this season"
+    },
+    "detail": {
+      "book": "Book this treatment",
+      "cancel": "Cancelling",
+      "cancel_before": "Free until",
+      "cancel_hours": "hours before you start",
+      "herbs": "What is in it",
+      "image": "/images/home-detail.webp",
+      "title": "Start with this one.",
+      "treatment": "herbal-compress-massage"
+    },
+    "facts": {
+      "menu": "treatments",
+      "reviews": "guest reviews, average",
+      "team": "therapists"
+    },
+    "minutes": "min",
+    "mosaic": {
+      "aside": "Warm towels, kitchen herbs, and hands that know what they are doing.",
+      "line": "A few pictures of the work. The whole set is in the gallery.",
+      "title": "Inside the room"
+    },
+    "story": {
+      "images": [
+        "/images/home-story-1.webp",
+        "/images/home-story-2.webp"
+      ],
+      "line": "Sen Trắng opened in 2019 on An Thượng 2, near Mỹ Khê beach. We kept it small on purpose: a menu you can read in a minute, herbs boiled the way they have always been, and time enough for each guest.",
+      "title": "Six pairs of hands, one short menu."
     }
   },
-  "pages": {
-    "home": {
-      "title": "Sample & Co.",
-      "description": "A short range of things for the kitchen, the house and the desk, chosen one at a time."
-    },
-    "shop": {
-      "title": "Shop",
-      "description": "Everything in the shop, by department.",
-      "heading": "All departments",
-      "crumb": "Shop",
-      "count": "products",
-      "count_one": "product",
-      "filter_department": "Department",
-      "clear": "Show everything",
-      "empty": "Nothing in the shop matches that.",
-      "searching": "Results for",
-      "previous": "Previous",
-      "next": "Next"
-    },
-    "product": {
-      "missing": "That is not in the shop any more.",
-      "back": "Back to the shop",
-      "option": "Choose",
-      "quantity": "Quantity",
-      "add": "Add to bag",
-      "added": "In your bag",
-      "in_stock": "In stock",
-      "low": "Only a few left",
-      "out": "Out of stock",
-      "saved": "You save",
-      "delivery": "Sent the next working day",
-      "returns": "Fourteen days to send it back",
-      "tab_about": "About it",
-      "tab_details": "Details",
-      "tab_care": "Care",
-      "spec_department": "Department",
-      "spec_material": "Made of",
-      "spec_options": "Comes in",
-      "related": "More from this department"
-    },
-    "bag": {
-      "title": "Your bag",
-      "description": "What you have chosen.",
-      "heading": "Your bag",
-      "empty": "Nothing in your bag yet.",
-      "browse": "See the shop",
-      "total": "Total",
-      "checkout": "Check out",
-      "remove": "Remove",
-      "drawer_pay": "Check out"
-    },
-    "checkout": {
-      "title": "Check out",
-      "description": "Tell us where to send it.",
-      "heading": "Check out",
-      "lead": "Send your order and we confirm it by message, with the delivery charge. Nothing is charged on this page.",
-      "summary": "Your order",
-      "total": "Total",
-      "empty": "Your bag is empty."
-    },
-    "contact": {
-      "title": "Contact",
-      "description": "How to reach the shop.",
-      "lead": "Message us about an order, a product or a return. We answer the same day.",
-      "phone": "Phone",
-      "email": "Email",
-      "address": "Find us",
-      "hours": "Open"
-    },
-    "admin": {
-      "nav": {
-        "overview": "Overview",
-        "catalogue": "Catalogue",
-        "products": "Products",
-        "kinds": "Departments"
+  "nav": {
+    "links": [
+      {
+        "href": "/treatments",
+        "label": "Treatments"
       },
-      "overview": {
-        "title": "Overview",
-        "products": "Products",
-        "drafts": "still in draft",
-        "kinds": "Departments",
-        "low": "Running low",
-        "low_note": "under ten left",
-        "worth": "Stock on the shelf",
-        "worth_note": "at the prices shown",
-        "low_title": "Running low",
-        "low_none": "Nothing is running low.",
-        "col_product": "Product",
-        "col_kind": "Department",
-        "col_stock": "In stock"
+      {
+        "href": "/pricing",
+        "label": "Pricing"
       },
-      "products": {
-        "title": "Products",
-        "search": "Search by name",
-        "status": "Status",
-        "live": "Live",
-        "draft": "Draft"
+      {
+        "href": "/schedule",
+        "label": "Schedule"
       },
-      "kinds": {
-        "title": "Departments"
+      {
+        "href": "/about",
+        "label": "About"
       },
-      "signin": {
-        "title": "Welcome back",
-        "description": "Sign in to run the shop.",
-        "note": "Ask the shop's owner for an account."
+      {
+        "href": "/gallery",
+        "label": "Gallery"
+      },
+      {
+        "href": "/contact",
+        "label": "Contact"
       }
+    ],
+    "menu": {
+      "close": "Close menu",
+      "open": "Open menu"
     }
   },
   "notFound": {
-    "title": "This page is not here",
-    "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
-    "home": "Back to the home page"
+    "home": "Back to the home page",
+    "lede": "The address may be mistyped, or the page has moved. The menu and the booking page are where they were.",
+    "title": "This page is not here"
+  },
+  "pages": {
+    "about": {
+      "aside": "A small spa in An Thượng, since 2019.",
+      "cta": "Book a treatment",
+      "cta_title": "Come for an hour.",
+      "description": "The story of Sen Trắng Spa, the six therapists, and what guests say.",
+      "frame_left": "Therapists",
+      "frame_right": "Since",
+      "frame_title": "Sen Trắng, white lotus.",
+      "frame_year": "2019",
+      "guests_count": "reviews",
+      "guests_title": "What guests say",
+      "heading": "About us",
+      "image": "/images/about.webp",
+      "story": [
+        "Sen Trắng opened in 2019 on An Thượng 2, near Mỹ Khê beach. The name means white lotus, the flower that grows in the ponds around Đà Nẵng and ends up in a good many of our masks.",
+        "We kept it small. Six therapists, a menu you can read in a minute, and enough time between guests to change the towels and breathe. Nobody is rushed, and nobody is sold a package they did not ask for.",
+        "Our herbs are Vietnamese kitchen herbs: lemongrass, ginger, bồ kết (soapberry) and perilla. We boil, steam and press them the way they have always been used, and we tell you what is in every treatment before you book it."
+      ],
+      "story_title": "Small on purpose.",
+      "team_aside": "Each therapist can be booked by name, so you can ask for the same hands again.",
+      "team_title": "The six of us",
+      "title": "About us"
+    },
+    "account": {
+      "again": "Book again",
+      "at_spa": "to pay at the spa",
+      "book": "Book a treatment",
+      "cancel": "Cancel",
+      "col_price": "Price",
+      "col_status": "Status",
+      "col_what": "Treatment",
+      "col_when": "When",
+      "col_who": "Therapist",
+      "coming": "Coming up",
+      "description": "Your bookings at Sen Trắng Spa: what is coming up, and what you have had.",
+      "empty_line": "Pick a treatment, a therapist and a time. It takes about two minutes.",
+      "empty_title": "Nothing booked yet.",
+      "heading": "Welcome back,",
+      "hello": "Signed in",
+      "keep": "Keep it",
+      "min": "min",
+      "past": "Earlier visits",
+      "sign_out": "Sign out",
+      "status_cancelled": "Cancelled",
+      "status_completed": "Completed",
+      "status_confirmed": "Confirmed",
+      "status_no_show": "Missed",
+      "status_pending": "Waiting",
+      "sure": "Cancel",
+      "title": "Your account",
+      "too_late": "It is too late to cancel online. Please call",
+      "view": "View",
+      "yes_cancel": "Cancel booking"
+    },
+    "admin": {
+      "bookings": {
+        "col_guest": "Guest",
+        "col_price": "To pay",
+        "col_status": "Status",
+        "col_treatment": "Treatment",
+        "col_when": "When",
+        "col_who": "Therapist",
+        "filter_status": "Status",
+        "search": "Search by guest or reference",
+        "status_cancelled": "Cancelled",
+        "status_completed": "Completed",
+        "status_confirmed": "Confirmed",
+        "status_no_show": "No-show",
+        "status_pending": "Waiting",
+        "title": "Bookings"
+      },
+      "categories": {
+        "title": "Kinds of care"
+      },
+      "denied": {
+        "account": "Your account",
+        "line": "This side of Sen Trắng Spa is for the owner and the admins. Your bookings, and the way to cancel one, are in your account.",
+        "owner": "Owner sign-in",
+        "photo_alt": "A rolled white towel, a yellow rose, oil and a candle on a bamboo mat",
+        "signed_in": "Signed in as",
+        "title": "You do not have access to this area"
+      },
+      "faqs": {
+        "search": "Search the questions",
+        "title": "Questions"
+      },
+      "gallery": {
+        "title": "Gallery"
+      },
+      "loading": "Opening the owner's side",
+      "loading_line": "Today's bookings, the treatments and the team are on their way.",
+      "loading_value": "–",
+      "nav": {
+        "bookings": "Bookings",
+        "categories": "Kinds of care",
+        "diary": "Diary",
+        "faqs": "Questions",
+        "gallery": "Gallery",
+        "menu": "Menu",
+        "overview": "Overview",
+        "plans": "Plans",
+        "reviews": "Reviews",
+        "settings": "Booking rules",
+        "site": "Site",
+        "therapists": "Therapists",
+        "treatments": "Treatments"
+      },
+      "overview": {
+        "col_guest": "Guest",
+        "col_status": "Status",
+        "col_treatment": "Treatment",
+        "col_when": "When",
+        "col_who": "Therapist",
+        "col_with": "With",
+        "coming": "Still to come",
+        "lead": "This is the day at a glance: bookings for today and the week ahead, who is on shift, and which treatments guests choose most. Open any figure to see the list behind it.",
+        "most": "Most booked treatments",
+        "most_empty": "No treatment has been booked yet. The most booked ones are listed here once guests start booking.",
+        "most_note": "Treatments ranked by how often guests have booked them, cancelled bookings left out.",
+        "next": "Next bookings",
+        "next_empty": "No bookings are coming up yet. New bookings made on the website appear here as soon as guests make them.",
+        "next_note": "The next four bookings, soonest first. Open Bookings for the full list.",
+        "on_shift": "On shift today",
+        "on_shift_empty": "Nobody is on shift today. Working days and days off are set under Therapists.",
+        "on_shift_note": "Therapists whose working days include today, with their shift hours.",
+        "team": "Therapists working",
+        "title": "Overview",
+        "today": "Today",
+        "week": "Next seven days",
+        "week_note": "booked, to be paid at the spa"
+      },
+      "plans": {
+        "title": "Plans"
+      },
+      "reviews": {
+        "search": "Search by name or words",
+        "title": "Guest reviews"
+      },
+      "settings": {
+        "hours": "Opening hours",
+        "hours_line": "What the booking page offers: the first start, the last finish and the steps between.",
+        "rules": "Rules",
+        "rules_line": "The gap kept between guests, how far ahead a booking can be made and how late it can be cancelled.",
+        "title": "Booking rules"
+      },
+      "signin": {
+        "description": "Run the spa: bookings, the menu and the team.",
+        "lines": [
+          "Today's bookings and who is on shift",
+          "Treatments, prices and plans",
+          "Therapists' days and the booking rules"
+        ],
+        "note": "For the owner and the admins only.",
+        "photo_alt": "A rolled white towel, a yellow rose, oil and a candle on a bamboo mat",
+        "role": "Owner or admin",
+        "title": "Owner sign-in"
+      },
+      "therapists": {
+        "away": "Away",
+        "live": "Taking bookings",
+        "search": "Search by name",
+        "status": "Status",
+        "title": "Therapists"
+      },
+      "treatments": {
+        "draft": "Draft",
+        "kind": "Kind of care",
+        "live": "Bookable",
+        "search": "Search by name",
+        "status": "Status",
+        "title": "Treatments"
+      }
+    },
+    "book": {
+      "any": "Any available",
+      "any_line": "Whoever is free at that time",
+      "aside": "Pay at the spa, after your treatment.",
+      "cancel_before": "Free cancellation until",
+      "cancel_hours": "hours before",
+      "confirm": "Confirm booking",
+      "confirm_sign_in": "Sign in to confirm",
+      "description": "Choose a treatment, a therapist and a free time, and book it. Pay at the spa after your treatment.",
+      "first_treatment": "Choose a treatment first.",
+      "heading": "Book a treatment",
+      "length": "Length",
+      "name": "Your name",
+      "need_time": "Choose a treatment, a therapist and a time to confirm.",
+      "need_you": "Add your name and phone number to confirm.",
+      "no_days": "Nobody is free for that in the coming days. Try another therapist.",
+      "note": "Anything we should know (optional)",
+      "phone": "Phone number",
+      "register": "Create an account",
+      "saving": "Booking…",
+      "sign_in": "Sign in",
+      "signin_line": "You sign in to confirm, so the booking is kept in your account and you can cancel it there. Your choices are kept while you do.",
+      "step_therapist": "Choose who",
+      "step_time": "Choose a time",
+      "step_treatment": "Choose a treatment",
+      "step_you": "Your details",
+      "taken": "Somebody has just taken that time. Please choose another.",
+      "title": "Book a treatment"
+    },
+    "booking": {
+      "ask": "Who to ask",
+      "before": "Before you come",
+      "book": "Book a treatment",
+      "cancel_before": "Free cancellation until",
+      "cancel_hours": "hours before your start.",
+      "description": "Your booking at Sen Trắng Spa: the day, the time, the therapist and where to come.",
+      "directions": "Get directions",
+      "email_line": "A confirmation by email, with the time and the address.",
+      "manage": "Change or cancel",
+      "missing": "We cannot find that booking.",
+      "reference": "Booking",
+      "steps": [
+        "Requested",
+        "Confirmed",
+        "Your visit",
+        "Paid at the spa"
+      ],
+      "title": "Your booking",
+      "title_cancelled": "This booking is cancelled.",
+      "title_completed": "Thank you for coming.",
+      "title_confirmed": "You are booked.",
+      "title_no_show": "This booking was missed.",
+      "title_pending": "We have your request.",
+      "where": "Where to come"
+    },
+    "contact": {
+      "aside": "Call, message or come in. We are open every day.",
+      "call": "Call us",
+      "description": "Call, message on Zalo or write to Sen Trắng Spa, find us on the map and see when we are open.",
+      "directions": "Get directions",
+      "faq_title": "Before you book",
+      "find_line": "In An Thượng, near Mỹ Khê beach.",
+      "find_title": "Find us",
+      "form_line": "A question about a treatment, an allergy or a group. We reply as soon as we can.",
+      "form_title": "Send us a message",
+      "heading": "Contact",
+      "hours": "Open:",
+      "image": "/images/contact-room.webp",
+      "image_alt": "A rolled white towel, a bottle of oil, a flower and a lit candle",
+      "title": "Contact",
+      "zalo": "Message us on Zalo"
+    },
+    "gallery": {
+      "all": "All",
+      "book": "Book a treatment",
+      "count": "pictures",
+      "description": "Pictures of the treatments, the herbs and the rooms at Sen Trắng Spa.",
+      "empty": "No pictures here yet.",
+      "heading": "Gallery",
+      "kind_herbs": "Herbs",
+      "kind_space": "The room",
+      "kind_treatment": "Treatments",
+      "title": "Gallery"
+    },
+    "home": {
+      "description": "A small spa in An Thượng, near Mỹ Khê beach. Pick a treatment, a therapist and a free time, and book online. Open every day, 9:00–21:00.",
+      "title": "Facials, massage and herbal rituals in Đà Nẵng"
+    },
+    "pricing": {
+      "aside": "Pay per visit, or buy a set and save.",
+      "book": "Book your first visit",
+      "col_book": "Book",
+      "col_kind": "Kind",
+      "col_treatment": "Treatment",
+      "days": "days",
+      "description": "Compare a single visit with a set of three or six, and every treatment by length and price.",
+      "heading": "Plans",
+      "menu_aside": "Prices for one guest, in Vietnamese dong.",
+      "menu_title": "Every treatment, by length",
+      "min": "min",
+      "most": "Most chosen",
+      "note": "Sets are bought at the spa. Each visit is still booked online, with the therapist and the time you like. A set covers any 60-minute treatment priced up to 500.000 ₫; a dearer one is topped up at the spa.",
+      "row_best": "Suits",
+      "row_each": "Per visit",
+      "row_includes": "Included",
+      "row_minutes": "Each visit",
+      "row_save": "You save",
+      "row_valid": "Use within",
+      "row_visits": "Visits",
+      "same_visit": "The same visit",
+      "title": "Plans and prices"
+    },
+    "register": {
+      "description": "Create an account at Sen Trắng Spa to book, see and cancel your treatments online.",
+      "heading": "Create your account",
+      "lead": "One account for every booking: see them, cancel them, book again.",
+      "other": "Already have one?",
+      "other_link": "Sign in",
+      "submit": "Create account",
+      "title": "Create an account"
+    },
+    "schedule": {
+      "aside": "Who is in, and when they are free.",
+      "col_who": "Therapist",
+      "day_off": "Not working this day.",
+      "description": "Which therapist works on which day this week, and the times still free.",
+      "free_line": "Press a time to book it.",
+      "heading": "This week",
+      "lead": "Pick a day, then press a free start time to book it with that therapist. Each visit is 60 or 90 minutes.",
+      "off": "Off",
+      "title": "This week",
+      "week": "The week at a glance"
+    },
+    "signin": {
+      "already": "You are signed in as",
+      "continue": "Continue",
+      "description": "Sign in to see, change or cancel your bookings at Sen Trắng Spa.",
+      "email": "Email",
+      "error": "Check your email address and password.",
+      "frame_left": "See every booking",
+      "frame_right": "Cancel online",
+      "frame_title": "Your bookings, kept.",
+      "heading": "Sign in",
+      "image": "/images/signin.webp",
+      "lead": "See your bookings, cancel one, or book again without typing your details.",
+      "name": "Your name",
+      "other": "No account yet?",
+      "other_link": "Create one",
+      "out": "Sign out",
+      "password": "Password",
+      "perk_cancel": "Cancel online, up to the spa's cut-off",
+      "perk_fast": "Book faster next time",
+      "perk_see": "See every booking you have made",
+      "phone": "Phone (optional)",
+      "submit": "Sign in",
+      "title": "Sign in"
+    },
+    "treatment": {
+      "about": "About it",
+      "aftercare": "Before and after",
+      "back": "Back to the menu",
+      "book": "Book this treatment",
+      "cancel_before": "Free cancellation until",
+      "cancel_hours": "hours before",
+      "compare": "At a glance",
+      "crumb": "Treatments",
+      "guests": "What guests say",
+      "length": "Length",
+      "min": "min",
+      "missing": "That treatment is not on the menu any more.",
+      "open": "Open:",
+      "pay": "Pay at the spa, after your treatment",
+      "pay_at_spa": "Pay at the spa",
+      "related": "More like this",
+      "review_one": "review",
+      "reviews": "reviews",
+      "spec_by": "Given by",
+      "spec_good": "Good for",
+      "spec_herbs": "What is in it",
+      "spec_kind": "Kind of care",
+      "spec_length": "Length",
+      "steps": "The steps"
+    },
+    "treatments": {
+      "all": "All",
+      "band_cta": "Ask us",
+      "band_line": "Tell us how you feel — tired, tense, skin that has had enough — and we will suggest an hour.",
+      "band_title": "Not sure what you need?",
+      "clear": "Show everything",
+      "count": "treatments",
+      "count_one": "treatment",
+      "description": "Every treatment on the menu, with its length and price: facials, body massage, herbal hair wash and herbal rituals.",
+      "empty": "Nothing on the menu matches that.",
+      "heading": "Treatments",
+      "min": "min",
+      "more": "Show more",
+      "sort_high": "Price, high to low",
+      "sort_low": "Price, low to high",
+      "sort_popular": "Most booked first",
+      "title": "Treatments"
+    }
+  },
+  "policies": {
+    "also": "Also in this section",
+    "cancellation": {
+      "description": "How late you can cancel a booking at Sen Trắng Spa, and what to do inside that time.",
+      "sections": [
+        {
+          "body": "Sign in, open Your account and press Cancel on the booking. You can do this until four hours before your start time, and it costs nothing.",
+          "heading": "Cancel online"
+        },
+        {
+          "body": "Online cancelling closes four hours before the start. After that, please call or message us on Zalo. We will move or cancel the booking if we can fill the time.",
+          "heading": "Inside four hours"
+        },
+        {
+          "body": "A guest who does not arrive and has not told us may be asked to cancel online before booking again. Nothing is ever charged to you in advance, because nothing is paid online.",
+          "heading": "If you cannot come"
+        },
+        {
+          "body": "If a therapist is ill we will call you, offer another therapist or another time, and cancel the booking for you if neither suits.",
+          "heading": "If we cancel"
+        },
+        {
+          "body": "We keep your time for 15 minutes. After that the treatment is shortened so the next guest is not kept waiting, and the price stays the same.",
+          "heading": "Being late"
+        }
+      ],
+      "title": "Cancelling a booking",
+      "updated": "Last updated 1 December 2026"
+    },
+    "help": "Questions about this page? Call us.",
+    "privacy": {
+      "description": "What Sen Trắng Spa keeps when you book or send a message, and why.",
+      "sections": [
+        {
+          "body": "Your name, your email address and your phone number when you make an account or a booking, and a note if you write one. When you send us a message, we keep the message and how to reply.",
+          "heading": "What we keep"
+        },
+        {
+          "body": "To hold your time, to tell you if something changes, and to show you your own bookings. We do not use it for anything else and we do not sell it.",
+          "heading": "Why"
+        },
+        {
+          "body": "The owner, the admins and the therapist you booked. Nobody else.",
+          "heading": "Who sees it"
+        },
+        {
+          "body": "Your browser keeps a small note so you stay signed in. Signing out removes it. We do not run advertising or tracking cookies.",
+          "heading": "Staying signed in"
+        },
+        {
+          "body": "Bookings are kept for two years so we can answer questions about a past visit. If you ask us to delete your account, we remove it within 30 days.",
+          "heading": "How long we keep it"
+        },
+        {
+          "body": "Ask by email or phone and we will show you what we hold, correct it or delete it. Cancelled bookings are kept for our records without your note.",
+          "heading": "Looking, changing, deleting"
+        }
+      ],
+      "title": "Privacy",
+      "updated": "Last updated 1 December 2026"
+    },
+    "terms": {
+      "description": "The terms a booking at Sen Trắng Spa is made on.",
+      "sections": [
+        {
+          "body": "A booking holds one therapist for the length of one treatment, plus a short gap for the room. It is confirmed when you press Confirm booking and is shown in your account.",
+          "heading": "A booking"
+        },
+        {
+          "body": "Prices are in Vietnamese dong, for one guest, and are the ones shown when you book. You pay at the spa, after your treatment.",
+          "heading": "Prices"
+        },
+        {
+          "body": "Pick another time by cancelling and booking again, or call us and we will move it for you. Inside the cancelling cut-off, changes are made by phone.",
+          "heading": "Changing a time"
+        },
+        {
+          "body": "Tell us before you start if you are pregnant, have a skin condition, an allergy or an injury. We may change or decline a treatment to keep you safe.",
+          "heading": "Health"
+        },
+        {
+          "body": "Care sets are bought at the spa, are for one guest and are used within the days shown on the Plans page. Each visit is still booked online.",
+          "heading": "Sets and plans"
+        },
+        {
+          "body": "If the therapist you chose is unavailable we will offer another or move your time, and you may cancel at no cost.",
+          "heading": "Therapists"
+        }
+      ],
+      "title": "Terms of booking",
+      "updated": "Last updated 1 December 2026"
+    }
+  },
+  "site": {
+    "description": "A small spa in An Thượng, near Mỹ Khê beach: facials, body massage, herbal hair wash and Vietnamese herbal rituals. Pick a treatment, a therapist and a time, and book online.",
+    "locale": "vi-VN",
+    "logo": "",
+    "name": "Sen Trắng Spa",
+    "soon": "Coming soon"
+  },
+  "team": {
+    "book": "Book with them",
+    "since": "Since"
   }
 }

@@ -29,15 +29,21 @@ export default function FitWord({ k, className = "" }: { k: string; className?: 
     };
     fit();
     const seen = new ResizeObserver(fit);
+    // The word is watched as well as its box: when Inter lands and the line grows,
+    // the box does not move, so only the word's own width says it has to be re-fit.
     seen.observe(el);
+    seen.observe(word);
     void document.fonts?.ready.then(fit);
+    // ready can resolve before Inter is even requested; loadingdone fires when it lands.
+    document.fonts?.addEventListener?.("loadingdone", fit);
     return () => {
       seen.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", fit);
     };
   }, [text]);
   return (
     <p ref={box} aria-hidden="true" style={size ? { fontSize: `${size}px` } : undefined}
-      className={`overflow-hidden whitespace-nowrap font-display text-[17vw] font-medium leading-[0.92] tracking-[-0.05em] text-ink ${className}`}>
+      className={`overflow-hidden whitespace-nowrap pb-[0.16em] font-display text-[17vw] font-medium leading-[0.92] tracking-[-0.05em] text-ink ${className}`}>
       <T k={k} as="span" className="inline-block" />
     </p>
   );

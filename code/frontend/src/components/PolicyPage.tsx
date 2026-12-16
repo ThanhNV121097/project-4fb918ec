@@ -1,5 +1,8 @@
+import { Link } from "react-router-dom";
 import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
+import { digits } from "./ContactDock";
+import Icon from "./Icon";
 
 /**
  * A policy page — returns and refunds, delivery, privacy, terms — read from
@@ -30,16 +33,44 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   usePageMeta(`${base}.title`, `${base}.description`);
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
+  const phone = useContent<string>("contact.phone");
+  const also = useContent<string>("policies.also");
+  const all = useContent<Record<string, unknown> | undefined>("policies") ?? {};
+  const others = Object.keys(all).filter((n) => n !== name && typeof all[n] === "object");
   return (
-    <article className={`mx-auto w-full max-w-prose px-6 py-16 md:py-24 ${className}`} data-policy={name}>
-      <T k={`${base}.title`} as="h1" className="font-display text-4xl text-ink md:text-5xl" />
-      {updated && <T k={`${base}.updated`} as="p" className="mt-4 text-sm text-ink-soft" />}
-      {sections.map((s, i) => (
-        <section key={i} className="mt-10">
-          {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="font-display text-2xl text-ink" />}
-          {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="mt-3 whitespace-pre-line leading-relaxed text-ink" />}
-        </section>
-      ))}
+    <article className={`grid w-full gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-16 ${className}`} data-policy={name}>
+      <header className="lg:sticky lg:top-8 lg:flex lg:min-h-[calc(100svh-var(--header-h)-8rem)] lg:flex-col lg:self-start">
+        <T k={`${base}.title`} as="h1" className="max-w-[12ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
+        {updated && <T k={`${base}.updated`} as="p" className="mt-6 text-sm text-ink-soft" />}
+        {digits(phone) && (
+          <div className="mt-10 hidden max-w-[22rem] rounded bg-[var(--tint-1)] p-5 lg:block">
+            <T k="policies.help" as="p" className="text-sm leading-snug text-ink" />
+            <a href={`tel:${digits(phone)}`} className="mt-3 inline-flex items-center gap-2 text-xl font-medium tabular-nums text-ink hover:text-accent"><Icon name="phone" size={20} />{phone}</a>
+          </div>
+        )}
+        {others.length > 0 && (
+          <nav aria-label={also} className="mt-10 hidden max-w-[22rem] rounded bg-[var(--tint-2)] p-5 lg:mt-auto lg:block">
+            <T k="policies.also" as="p" className="text-xs uppercase tracking-wider text-ink-soft" />
+            <ul className="mt-3 flex flex-col gap-2.5">
+              {others.map((n) => (
+                <li key={n}>
+                  <Link to={`/policies/${n}`} className="inline-flex items-center gap-2 text-lg leading-tight text-ink underline-offset-4 hover:underline">
+                    <Icon name="next" size={16} /><T k={`policies.${n}.title`} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </header>
+      <div className="border-t border-line">
+        {sections.map((s, i) => (
+          <section key={i} className="grid gap-3 border-b border-line py-7 md:grid-cols-[12rem_1fr] md:gap-8">
+            {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="text-lg leading-tight text-ink" />}
+            {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="whitespace-pre-line text-[15px] leading-relaxed text-ink" />}
+          </section>
+        ))}
+      </div>
     </article>
   );
 }

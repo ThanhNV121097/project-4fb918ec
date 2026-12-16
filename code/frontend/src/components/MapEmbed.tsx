@@ -22,7 +22,7 @@ export default function MapEmbed({ className = "h-80", loading = "lazy" }: { cla
       src={`https://www.google.com/maps?q=${q}&z=17&output=embed`}
       loading={loading}
       referrerPolicy="no-referrer-when-downgrade"
-      className={`w-full rounded border-0 ${className}`}
+      className={`w-full rounded border-0 bg-[var(--band)] ${className}`}
     />
   );
 }

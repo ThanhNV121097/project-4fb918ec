@@ -239,7 +239,7 @@ export function Toggle({ checked, onChange, label, hint }: {
         <span className="font-medium text-ink">{label}</span>
         {hint && <span className="text-xs text-ink-soft">{hint}</span>}
       </span>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
     </Label>
   );
 }

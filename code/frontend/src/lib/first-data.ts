@@ -66,6 +66,10 @@ holdUntilData();
 export function firstRendered() {
   if (typeof window === "undefined" || !holding) return;
   window.requestAnimationFrame(() => window.setTimeout(settle, 0));
+  // A browser that is not painting this tab never runs the frame above, and
+  // the page would stay hidden for the whole FIRST_DATA_MAX_MS: a blank
+  // first screen. The effects that start requests have run well before this.
+  window.setTimeout(settle, 250);
 }
 
 /** Wraps a request a data hook makes. While the first load is held, the page

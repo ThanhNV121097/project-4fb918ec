@@ -9,8 +9,9 @@ import { Star } from "lucide-react";
  * mark nobody has given yet. A shop whose every review rendered five hollow
  * stars read as a shop nobody had rated.
  *
- * So: `value` filled marks in the accent colour, the rest outlined in the
- * line colour, always out of `max` — the shape of the row is the information.
+ * So: `value` filled marks in ink, the rest outlined in the line colour,
+ * always out of `max` — the shape of the row is the information. Ink, not the
+ * accent: this design keeps its one warm colour for the button that books.
  *
  *   <Rating value={t.rating} />
  *
@@ -38,7 +39,7 @@ export default function Rating({ value, max = 5, size = 16, label, className = "
           width={size}
           height={size}
           aria-hidden="true"
-          className={i < filled ? "text-[var(--accent)]" : "text-[var(--line)]"}
+          className={i < filled ? "text-ink" : "text-[var(--line)]"}
           fill={i < filled ? "currentColor" : "none"}
           strokeWidth={1.5}
         />

@@ -137,7 +137,7 @@ function PriceControl({ spec, value, error, onChange }: ControlProps) {
   return (
     <Field label={spec.label} hint={spec.hint} error={error}>
       <span className="relative block">
-        <Input type="number" inputMode="decimal" min={0} value={text(value)} className="pr-14 tabular-nums"
+        <Input type="number" inputMode="decimal" min={0} value={text(value)} className="appearance-none pr-14 tabular-nums"
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))} />
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-normal text-ink-soft">
           {siteCurrency()}
@@ -192,7 +192,7 @@ function Control(props: ControlProps) {
     <Field label={spec.label} hint={spec.hint} error={error}>
       <Input type={numeric ? "number" : spec.type === "url" ? "url" : "text"} value={text(value)}
         maxLength={numeric ? undefined : limitOf(spec) || undefined}
-        className={numeric ? "tabular-nums" : undefined}
+        className={numeric ? "appearance-none tabular-nums" : undefined}
         onChange={(e) => onChange(numeric && e.target.value !== "" ? Number(e.target.value) : e.target.value)} />
     </Field>
   );

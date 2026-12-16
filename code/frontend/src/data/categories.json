@@ -1,51 +1,6 @@
 [
-  {
-    "id": "kitchen",
-    "name": "Kitchen",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "home",
-    "name": "Home",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "audio",
-    "name": "Audio",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "bags",
-    "name": "Bags",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "desk",
-    "name": "Desk",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "garden",
-    "name": "Garden",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  },
-  {
-    "id": "wellness",
-    "name": "Wellness",
-    "image": "",
-    "_source": "assumed",
-    "_sample": true
-  }
+  { "id": "facial", "name": "Facial care", "blurb": "Cleansing, masks and massage for the face, gentle on skin that lives in the heat.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "owner" },
+  { "id": "body", "name": "Body massage", "blurb": "Oil, stones and steady hands, from a light hour to a deep ninety minutes.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "owner" },
+  { "id": "hair", "name": "Hair wash", "blurb": "Gội đầu dưỡng sinh, the Vietnamese herbal head wash: herbal water, scalp pressure and time to do nothing.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "owner" },
+  { "id": "herbal", "name": "Herbal rituals", "blurb": "Vietnamese herbs, warmed and pressed: compresses, soaks and steam.", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "owner" }
 ]

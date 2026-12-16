@@ -1,0 +1,16 @@
+[
+  {
+    "id": "spa",
+    "open": "09:00",
+    "close": "21:00",
+    "slot_step": 30,
+    "buffer_minutes": 15,
+    "lead_minutes": 120,
+    "days_ahead": 30,
+    "cancel_hours": 4,
+    "auto_confirm": true,
+    "updated_at": "2026-12-01T09:00:00+07:00",
+    "_source": "owner",
+    "_invented": ["slot_step", "buffer_minutes", "lead_minutes", "days_ahead", "cancel_hours", "auto_confirm"]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "single-visit",
+    "name": "Single visit",
+    "tagline": "One treatment, when you want it. No set to buy.",
+    "visits": 1,
+    "minutes": 60,
+    "price": 480000,
+    "valid_days": 0,
+    "perks": ["A 60-minute treatment of your choice", "Your choice of therapist", "Book and cancel online"],
+    "best_for": "Trying us for the first time",
+    "featured": false,
+    "updated_at": "2026-12-01T09:00:00+07:00",
+    "_source": "assumed"
+  },
+  {
+    "id": "care-set-3",
+    "name": "Care set of 3",
+    "tagline": "Three visits over two months, one a fortnight.",
+    "visits": 3,
+    "minutes": 60,
+    "price": 1290000,
+    "valid_days": 60,
+    "perks": ["Three 60-minute treatments of your choice", "Your choice of therapist", "Book and cancel online", "Share one visit with a friend"],
+    "best_for": "A facial or a back that wants more than one visit",
+    "featured": false,
+    "updated_at": "2026-12-01T09:00:00+07:00",
+    "_source": "assumed"
+  },
+  {
+    "id": "care-set-6",
+    "name": "Care set of 6",
+    "tagline": "Six visits over four months, the best price per visit.",
+    "visits": 6,
+    "minutes": 60,
+    "price": 2400000,
+    "valid_days": 120,
+    "perks": ["Six 60-minute treatments of your choice", "Your choice of therapist", "Book and cancel online", "Share two visits with a friend", "One free upgrade to 90 minutes"],
+    "best_for": "Regulars, and anyone who lives nearby",
+    "featured": true,
+    "updated_at": "2026-12-01T09:00:00+07:00",
+    "_source": "assumed"
+  }
+]
