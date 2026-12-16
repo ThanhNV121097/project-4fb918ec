@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   blank, columnsFromFields, fieldsOf, labelOf, missing, titleOf, type FieldSpec,
 } from "../components/admin/fields";
@@ -55,37 +55,62 @@ describe("the fields a management screen derives", () => {
   });
 });
 
-describe("what Save does in a design", () => {
-  const rows: Row[] = [
-    { id: "a", name: "First" },
-    { id: "b", name: "Second" },
-    { id: "c", name: "Third" },
-  ];
+describe("what Save and Delete ask of the server", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
 
-  it("edits in place, keeping the person's place in the list", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
-    await saveRow("things", { id: "b", name: "Second, edited" });
-    const after = collections().things;
-    expect(after.map((r) => r.id)).toEqual(["a", "b", "c"]);
-    expect(after[1].name).toBe("Second, edited");
+  const reply = (status: number, body?: unknown) =>
+    vi.fn().mockResolvedValue(new Response(body === undefined ? null : JSON.stringify(body), { status }));
+
+  it("changes a record with a PUT of the whole record, session included", async () => {
+    const fetchMock = reply(200, { id: "b", name: "Second, edited", updated_at: "2026-12-16T10:00:00+07:00" });
+    vi.stubGlobal("fetch", fetchMock);
+    const saved = await saveRow("things", { id: "b", name: "Second, edited" });
+    expect(saved.updated_at).toBe("2026-12-16T10:00:00+07:00");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/v1/things/b");
+    expect(init).toMatchObject({ method: "PUT", credentials: "include", body: JSON.stringify({ id: "b", name: "Second, edited" }) });
   });
 
-  it("gives a new record an id and puts it at the end", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
+  it("adds a record with a POST that carries no id, and gets the server's", async () => {
+    const fetchMock = reply(201, { id: "fourth", name: "Fourth" });
+    vi.stubGlobal("fetch", fetchMock);
     const saved = await saveRow("things", { id: "", name: "Fourth" });
-    expect(saved.id).toBeTruthy();
-    expect(collections().things.map((r) => r.name)).toEqual(["First", "Second", "Third", "Fourth"]);
+    expect(saved.id).toBe("fourth");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/v1/things");
+    expect(init).toMatchObject({ method: "POST", body: JSON.stringify({ name: "Fourth" }) });
   });
 
-  it("removes exactly the row asked for", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
+  it("removes exactly the record asked for", async () => {
+    const fetchMock = reply(204);
+    vi.stubGlobal("fetch", fetchMock);
     await deleteRow("things", "b");
-    expect(collections().things.map((r) => r.id)).toEqual(["a", "c"]);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/v1/things/b");
+    expect(init).toMatchObject({ method: "DELETE", credentials: "include" });
+  });
+
+  it("throws the server's own words when a write is refused", async () => {
+    vi.stubGlobal("fetch", reply(422, { error: { code: "VALIDATION_FAILED", message: "Some values are not valid.",
+      details: [{ field: "name", code: "TOO_LONG", message: "Name is longer than 60 characters." }] } }));
+    await expect(saveRow("things", { id: "b", name: "x" })).rejects.toThrow("Name is longer than 60 characters.");
+  });
+
+  it("says so when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("failed to fetch")));
+    await expect(deleteRow("things", "b")).rejects.toThrow("The server could not be reached.");
   });
 
   it("never gives two records the same id", () => {
-    setCollection("things", []);
     expect(newId("things")).not.toBe(newId("things"));
+  });
+});
+
+describe("the records a screen reads by name", () => {
+  it("are the ones the Studio or a test set, without asking the server", () => {
+    const rows: Row[] = [{ id: "a", name: "First" }];
+    setCollection("things", rows);
+    expect(collections().things).toEqual(rows);
   });
 });
 
