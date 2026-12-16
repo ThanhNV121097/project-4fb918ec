@@ -31,15 +31,19 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
   return (
-    <article className={`w-full max-w-[44rem] py-12 md:py-20 ${className}`} data-policy={name}>
-      <T k={`${base}.title`} as="h1" className="text-[length:var(--size-h1)] leading-[1.02] text-ink" />
-      {updated && <T k={`${base}.updated`} as="p" className="mt-5 border-b border-line pb-6 text-sm text-ink-soft" />}
-      {sections.map((s, i) => (
-        <section key={i} className="mt-8 grid gap-3 border-b border-line pb-8 md:grid-cols-[12rem_1fr] md:gap-8">
-          {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="text-lg leading-tight text-ink" />}
-          {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="whitespace-pre-line text-[15px] leading-relaxed text-ink" />}
-        </section>
-      ))}
+    <article className={`grid w-full gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-16 ${className}`} data-policy={name}>
+      <header className="lg:sticky lg:top-8 lg:self-start">
+        <T k={`${base}.title`} as="h1" className="max-w-[12ch] text-[length:var(--size-h1)] leading-[1.02] text-ink" />
+        {updated && <T k={`${base}.updated`} as="p" className="mt-6 text-sm text-ink-soft" />}
+      </header>
+      <div className="border-t border-line">
+        {sections.map((s, i) => (
+          <section key={i} className="grid gap-3 border-b border-line py-7 md:grid-cols-[12rem_1fr] md:gap-8">
+            {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="text-lg leading-tight text-ink" />}
+            {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="whitespace-pre-line text-[15px] leading-relaxed text-ink" />}
+          </section>
+        ))}
+      </div>
     </article>
   );
 }
