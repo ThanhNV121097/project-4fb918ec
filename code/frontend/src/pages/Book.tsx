@@ -74,6 +74,8 @@ export default function Book() {
   const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
   useDemoStart(params, treatments, patch);
+  // A refusal belongs to the choice it refused: change the choice and it goes.
+  useEffect(() => setProblem(null), [here.search]);
   useEffect(() => {
     setGuest((g) => (g.name ? g : { ...g, name: session?.name ?? "" }));
   }, [session]);
