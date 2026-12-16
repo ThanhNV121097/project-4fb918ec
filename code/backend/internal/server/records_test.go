@@ -163,7 +163,7 @@ func (s *site) do(req *http.Request) answer {
 	s.t.Helper()
 	rec := httptest.NewRecorder()
 	s.h.ServeHTTP(rec, req)
-	raw, _ := io.ReadAll(rec.Result().Body)
+	raw := rec.Body.Bytes()
 	out := answer{status: rec.Code, header: rec.Header(), raw: raw}
 	_ = json.Unmarshal(raw, &out.body)
 	return out
