@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	github.com/gen2brain/webp v0.6.4
-	github.com/jackc/pgx/v5 v5.7.2
-	golang.org/x/crypto v0.31.0
+	github.com/jackc/pgx/v5 v5.13.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 )
 
