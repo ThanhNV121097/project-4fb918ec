@@ -23,6 +23,7 @@ export default function Schedule() {
   const bookings = useCollection<Booking>("bookings", { pageSize: 1000 }).items;
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
   const off = useContent("pages.schedule.off");
+  const weekLabel = useContent("pages.schedule.week");
   const now = businessNow();
   const days = nextDays(now.day, 7);
   const asked = params.get("day") ?? "";
@@ -52,8 +53,7 @@ export default function Schedule() {
 
       {/* The week at a glance, from 768px. */}
       <section className="mt-10 hidden md:block">
-        <table data-testid="week-table" className="w-full table-fixed text-sm">
-          <caption className="sr-only"><T k="pages.schedule.week" /></caption>
+        <table data-testid="week-table" aria-label={weekLabel} className="w-full table-fixed text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-ink-soft">
               <th scope="col" className="w-[20%] py-3 pr-4 font-normal"><T k="pages.schedule.col_who" /></th>
