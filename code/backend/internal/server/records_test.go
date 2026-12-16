@@ -122,7 +122,7 @@ func (a answer) detail(field string) string {
 	list, _ := errBody["details"].([]any)
 	for _, d := range list {
 		m := d.(map[string]any)
-		if m["field"] == field {
+		if named, _ := m["field"].(string); named == field {
 			return m["code"].(string)
 		}
 	}
@@ -182,6 +182,17 @@ func (s *site) total(path string) int {
 }
 
 const owner = "admin"
+
+// age puts every record's stamp in the past, so a test that compares stamps
+// does not depend on the clock the suite runs on being after the seed's.
+func (s *site) age() {
+	s.t.Helper()
+	for _, table := range []string{"categories", "treatments", "therapists", "reviews", "plans", "gallery", "faqs", "settings"} {
+		if _, err := s.pool.Exec(context.Background(), "UPDATE "+table+" SET updated_at = '2020-01-01T00:00:00+07:00'"); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
 
 func TestEveryRecordOfTheDesignIsSeededAndBookingsIsEmpty(t *testing.T) {
 	s := newSite(t)
@@ -302,6 +313,7 @@ func TestStartingAgainDuplicatesNothingAndKeepsTheOwnersEdits(t *testing.T) {
 
 func TestReadingPagesFiltersSearchesAndOrders(t *testing.T) {
 	s := newSite(t)
+	s.age()
 	for _, n := range []string{"Extra One", "Extra Two"} {
 		s.mustBe(s.call("POST", "/v1/treatments", owner, `{"name":"`+n+`","category":"body","minutes":60,"price":300000}`), 201)
 	}
@@ -357,7 +369,7 @@ func TestReadingPagesFiltersSearchesAndOrders(t *testing.T) {
 		}
 	}
 	nothing := s.mustBe(s.call("GET", "/v1/treatments?q=zzqqxx&limit=100", "", ""), 200)
-	if string(bytes.TrimSpace(nothing.raw)) != `{"items":[],"limit":100,"page":1,"total":0}` && nothing.body["total"] != 0.0 {
+	if nothing.body["total"] != 0.0 || nothing.body["limit"] != 100.0 || nothing.body["page"] != 1.0 || len(nothing.items()) != 0 || nothing.body["items"] == nil {
 		t.Fatalf("no match = %s", nothing.raw)
 	}
 
@@ -446,6 +458,7 @@ func TestOnlyTheOwnerWritesAndTheSessionIsAskedBeforeTheBody(t *testing.T) {
 
 func TestTheOwnerAddsChangesAndRemovesRecords(t *testing.T) {
 	s := newSite(t)
+	s.age()
 	added := s.mustBe(s.call("POST", "/v1/faqs", owner, `{"question":"Do you offer gift cards?","answer":"Yes, at the front desk."}`), 201)
 	id, _ := added.body["id"].(string)
 	if id == "" || added.header.Get("Location") != "/v1/faqs/"+id || added.body["question"] != "Do you offer gift cards?" {
@@ -506,8 +519,11 @@ func TestAWriteThatBreaksARuleIsRefusedNamedAndChangesNothing(t *testing.T) {
 	if got := s.mustBe(s.call("PUT", "/v1/treatments/signature-lotus-facial", owner, `{"price_long": 0}`), 422); got.detail("price_long") != "OUT_OF_RANGE" {
 		t.Fatalf("a longer length with no price = %s", got.raw)
 	}
-	if got := s.mustBe(s.call("PUT", "/v1/therapists/lan-anh", owner, `{"categories":["facial","nope"],"days":["mon","funday"]}`), 422); got.detail("categories") != "UNKNOWN_REFERENCE" || got.detail("days") != "NOT_ONE_OF" {
-		t.Fatalf("therapist = %s", got.raw)
+	if got := s.mustBe(s.call("PUT", "/v1/therapists/lan-anh", owner, `{"categories":["facial","nope"]}`), 422); got.detail("categories") != "UNKNOWN_REFERENCE" {
+		t.Fatalf("therapist kinds = %s", got.raw)
+	}
+	if got := s.mustBe(s.call("PUT", "/v1/therapists/lan-anh", owner, `{"days":["mon","funday"]}`), 422); got.detail("days") != "NOT_ONE_OF" {
+		t.Fatalf("therapist days = %s", got.raw)
 	}
 	if got := s.mustBe(s.call("PUT", "/v1/gallery/g-room", owner, `{"image":"javascript:alert(1)"}`), 422); got.detail("image") != "INVALID_FORMAT" {
 		t.Fatalf("picture address = %s", got.raw)
