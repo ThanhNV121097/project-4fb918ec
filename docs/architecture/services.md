@@ -939,3 +939,869 @@ On any non-2xx they throw an `Error` whose `message` is the envelope's `details[
 | DATA-009 | §5 and §7 (the management area calls only the three writes and the hooks); SC-41 – SC-43 |
 | DATA-006, DATA-007 | not here: stories 5 and 6; `bookings` answers 404 (S1) |
 
+
+<!-- story 3: Owner sign-in: admin session and guarded management area -->
+# Service design extension — Owner sign-in: admin session and guarded management area
+
+Story: `docs/auth/stories/owner-sign-in-admin-session-and-guarded-management-area.md` · Requirements: AUTH-001, AUTH-002, AUTH-003, AUTH-004 (AUTH-009 as it applies to the shared sign-in endpoint).
+
+The project contract already specifies every endpoint this story needs: `POST /v1/auth/sign-in` (§3.2), `POST /v1/auth/sign-out` (§3.3), `GET /v1/auth/me` (§3.4), the cookie and the guards (§2.2), the error catalog (§2.3), the validation boundary (§2.5) and the sign-in rate counter (§2.8). **This file adds no endpoint, no error code and no detail code.** It does five things: it settles names the task text got differently, pins down what the contract left ambiguous, defines the Go guard that the data story's writes call, decides what the frontend changes when the mock goes, and says which acceptance criterion is proved where. Paths are written without `/api`.
+
+## 1. Names: the contract wins over the task text
+
+The plan item says `POST /v1/auth/login` and `POST /v1/auth/logout`; the story file says "the plan item's login/logout means these". The merged contract names them **`POST /v1/auth/sign-in`** and **`POST /v1/auth/sign-out`**, and the customer story's design and the UI mock already call those. Those are the routes. The story file's remark that the owner's form sends `door: "admin"` and that a missing `door` signs any valid user in is **superseded** by §3.2: `door` is required and is `OWNER` or `CUSTOMER` (upper-case, as the mock already sends it). A missing `door` is `400`, an unknown value `422 NOT_ONE_OF`.
+
+## 2. Endpoints this story builds
+
+| Endpoint | Auth | Used by | Rate limit |
+|---|---|---|---|
+| `POST /v1/auth/sign-in` | none | `/admin/sign-in` (`door: "OWNER"`); the customer story's `/sign-in` later (`door: "CUSTOMER"`) | the **one** sign-in counter, 20 / hour / client address |
+| `POST /v1/auth/sign-out` | none needed | management "Sign out"; the customer story's links | none |
+| `GET /v1/auth/me` | any session | `useSession` on every page load | none |
+
+`POST /v1/auth/register` is **not** built here (customer story). No other route is added.
+
+### 2.1 `POST /v1/auth/sign-in` — pinned down
+
+The request, response and error table of project §3.2 stand. Order of work, so tests and the frontend can rely on it:
+
+| Step | Check | Answer |
+|---|---|---|
+| 1 | Rate counter for the client address (`ratelimit.ClientIP`), **before the body is read** and before any password work. Every attempt counts, whatever it turns out to be. | `429 RATE_LIMITED`, `Retry-After` |
+| 2 | `Content-Type: application/json`, one JSON object, no unknown field, `email`, `password`, `door` all present and strings (`apikit.Decode` into a struct with `*string` members, so *absent* and *empty* differ). | `400 MALFORMED_REQUEST` (+ `UNKNOWN_FIELD` / `INVALID_TYPE` detail where it applies). An absent `email`, `password` or `door` is `400`; an **empty string** is not (step 4). |
+| 3 | `door` is `OWNER` or `CUSTOMER`. | `422 VALIDATION_FAILED`, detail `{field:"door", code:"NOT_ONE_OF"}` |
+| 4 | Lookup by `strings.ToLower(strings.TrimSpace(email))`. **Always run one `password.Check`**: against the user's hash if found, against a fixed dummy bcrypt hash of the same cost (built once at start with `password.Hash`) if not found or the email is blank. A blank email or password never short-circuits. | — |
+| 5 | Check failed (unknown email, wrong password, blank email or password). | `401 UNAUTHENTICATED`, detail `INVALID_CREDENTIALS`, message `Check your email address and password.` — byte-identical for every cause (AUTH-002 AC-3/AC-4) |
+| 6 | Password right, `door = OWNER`, `role = customer`. **No session row, no cookie.** | `403 PERMISSION_DENIED`, detail `NOT_AN_ADMIN`, message `This door is for the owner and the admins.` |
+| 7 | Password right (and role `admin`, or `door = CUSTOMER`). Insert the session, set the cookie. | `200` with `{ email, name, phone, role }` |
+
+Why the password is checked before the door: step 6 must only be reachable with the **right** password. Telling a stranger "this account is a customer" for a *wrong* password would let anyone list which addresses are customers; with the right password it reveals nothing the caller did not already hold (accepted in AUTH SRS §7).
+
+**Cookie** (every success, project §2.2): `st_session=<43-char base64url of 32 random bytes from crypto/rand>; Path=/; Max-Age=1209600; HttpOnly; SameSite=Lax`, plus `Secure` when `X-Forwarded-Proto` is `https`. A cookie that the request already carries is **ignored and never reused** (session fixation); the new session simply replaces it in the browser. A `4xx` or `5xx` never sets or clears `st_session`.
+
+**Response body** — `{ "email": "owner@example.com", "name": "Owner", "phone": "", "role": "admin" }`. `phone` is `""` when none. Never the id, the hash, the token or the expiry. Header `Cache-Control: no-store`.
+
+**Every error this endpoint can answer** (project catalog, no new code):
+
+| HTTP | `error.code` | `details[]` | Trigger |
+|---|---|---|---|
+| 429 | `RATE_LIMITED` | — (`Retry-After`) | the 21st attempt in an hour; no body read, no password check; the right password is still refused until the window passes |
+| 400 | `MALFORMED_REQUEST` | `UNKNOWN_FIELD` / `INVALID_TYPE` | wrong `Content-Type`, not a JSON object, over 1 MiB, unknown field, wrong type, `email` / `password` / `door` absent |
+| 422 | `VALIDATION_FAILED` | `door`: `NOT_ONE_OF` | `door` is neither `OWNER` nor `CUSTOMER` |
+| 401 | `UNAUTHENTICATED` | `INVALID_CREDENTIALS` | step 5 |
+| 403 | `PERMISSION_DENIED` | `NOT_AN_ADMIN` | step 6 |
+| 500 | `INTERNAL` | — | the lookup, hash check or session insert failed (logged with the request id; nothing created) |
+| 503 | `UNAVAILABLE` | — | the database refused the connection |
+
+### 2.2 `POST /v1/auth/sign-out`
+
+As project §3.3. Pinned down: any request body (`Content-Length > 0` or a chunked body that is not empty) is `400 MALFORMED_REQUEST` and does **not** clear the cookie; otherwise the answer is `204` and `Set-Cookie: st_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax` on every path — no cookie, a malformed cookie, an unknown or already-ended session all answer the same `204`. When the cookie decodes, `DELETE FROM sessions WHERE token_hash = $1` runs; if that fails the cookie is **still cleared in the same response** and the answer is `500 INTERNAL` (`503` for a refused connection), as §3.3 states. The frontend drops to guest whatever the status (AUTH-008's failure row).
+
+### 2.3 `GET /v1/auth/me`
+
+As project §3.4. `200 { email, name, phone, role }` for a live session; `401 UNAUTHENTICATED` for no cookie, a malformed cookie, an unknown session or an expired one (identical bodies). A database failure while resolving a cookie is `500`/`503`, **not** `401`: an outage must not look like "you are signed out". The frontend nevertheless treats any failure to ask as a guest (see §5), because a guest sees the door and can retry.
+
+## 3. The guard — the contract the data story's writes call
+
+The project contract (§2.2) names one middleware and three guards. This story builds them in `internal/auth` so that every other story imports exactly one thing. Names are fixed here so the data and booking stories can code against them before this PR merges.
+
+```go
+package auth
+
+// User is the signed-in caller. ID is the user's uuid in canonical text form
+// (id::text); it is for SQL scoping on the server and is never serialised.
+type User struct {
+    ID, Email, Name, Phone, Role string
+}
+
+// Middleware resolves the st_session cookie on EVERY request (query 4 of the
+// ERD extension) and stores the outcome in the request context. It never
+// rejects: a guest, an expired cookie and an unknown cookie all pass through
+// as "no user". A database failure while resolving is stored as the error and
+// surfaces only where a guard or /me asks for the user, so a public read with a
+// stale cookie still works during an outage.
+func (s *Store) Middleware(next http.Handler) http.Handler
+
+// FromContext is the user the middleware resolved, if any. It does not touch
+// the database and is safe to call in a handler that allows guests.
+func FromContext(ctx context.Context) (User, bool)
+
+// RequireUser, RequireAdmin and RequireCustomer answer the failure themselves
+// (through apikit.Fail) and report false; the handler returns at once.
+//   no session                      -> 401 UNAUTHENTICATED
+//   resolving failed                -> 500 INTERNAL / 503 UNAVAILABLE
+//   RequireAdmin, role != admin     -> 403 PERMISSION_DENIED
+//   RequireCustomer, role != customer -> 403 PERMISSION_DENIED
+func RequireUser(w http.ResponseWriter, r *http.Request) (User, bool)
+func RequireAdmin(w http.ResponseWriter, r *http.Request) (User, bool)
+func RequireCustomer(w http.ResponseWriter, r *http.Request) (User, bool)
+```
+
+Rules the guard keeps:
+
+- **First in the handler.** Per the check order of §2.2 — `401`, `403`, `429`, `400`, `422`, `409` — the guard runs before the body is read, before a rate limiter and before any lookup of the record: a stranger learns nothing about whether `PUT /v1/treatments/x` exists (`404` comes only after the guard, §2.2). A handler that calls `auth.RequireAdmin` after parsing its body is a review block.
+- **The guard is the only place a role is read.** A handler never compares `user.Role` itself, and no handler reads a role, user id or email from the request as authority (§2.2 "Roles").
+- **Wired in `server.Handler`**: `apikit.RequestID(apikit.PathGuard(store.Middleware(mux)))`. The data story's generic write layer calls `auth.RequireAdmin` in its `POST`/`PUT`/`DELETE` handlers and the booking stories call `RequireCustomer`/`RequireUser`; until they do, the data story's writes refuse everything (overview §6), which stays safe.
+- **This story's own proof of the guard** is a test-only route in `internal/server` tests (`POST /v1/_guarded` mounted by the test, **never** by `routes`) — see §6. It proves 401/403/200 without waiting for the data story, and nothing guarded ships that is not a real feature.
+
+### 3.1 Owner bootstrap (AUTH-001)
+
+`auth.Bootstrap(ctx, pool, cfg)` is called from `cmd/api/main.go` **after** `migrate.Up` and **before** `ListenAndServe`, so the first request after `/healthz` is green already finds the owner. It returns an error only for a database failure (start-up fails, as for a failed migration); every configuration problem is a logged line and a normal start.
+
+| Condition | Result | Log line (no email password, never the hash) |
+|---|---|---|
+| `ADMIN_EMAIL` and `ADMIN_PASSWORD` both set, no `admin` row | One admin created (query 1): email lower-cased, name = `ADMIN_NAME` else the part before `@`, truncated to 100 characters | `owner account created` |
+| Either value empty | none created; the server starts | `no owner account: ADMIN_EMAIL and ADMIN_PASSWORD are not both set` (AC-4) |
+| An `admin` row exists | nothing, whatever the values (no overwrite, no rehash) | `owner account already exists; configuration ignored` (AC-2, AC-3) |
+| `ADMIN_PASSWORD` shorter than 8 characters or longer than 72 bytes (`password.Hash` refuses it) | none created; the server starts | `no owner account: ADMIN_PASSWORD does not meet the password rules` |
+| `ADMIN_EMAIL` has no `@` or is over 254 characters or the name over 100 | none created; the server starts | `no owner account: ADMIN_EMAIL is not a valid address` |
+| `ADMIN_EMAIL` already belongs to a **customer** | none created; never promoted | `no owner account: ADMIN_EMAIL is already a customer's address` |
+
+The expired-session purge (`DELETE … WHERE expires_at < now()`) runs once right after bootstrap and then hourly in a goroutine stopped by the start-up context; a failure is logged and tried again next hour.
+
+## 4. Where code lives
+
+| File | Contents |
+|---|---|
+| `internal/auth/store.go` | `Store` (pgx pool): `UserByEmail`, `CreateSession`, `Resolve`, `DeleteSession`, `PurgeExpired`, `CreateAdminIfNone`; the token generation and hashing |
+| `internal/auth/guard.go` | `Middleware`, `FromContext`, `RequireUser/Admin/Customer` |
+| `internal/auth/bootstrap.go` | `Bootstrap`, the hourly purge |
+| `internal/server/auth.go` | the three handlers and `routes` registration (one added line in `server.routes`); owns the **one** sign-in `*ratelimit.Limiter` (`ratelimit.New(20, time.Hour)`) and exposes it for the customer story to reuse, never a second instance |
+| `migrations/20261216091000_accounts.{up,down}.sql`, `…091100_bookings_user.{up,down}.sql` | see the ERD extension §4 |
+| `.env.example`, `config` | `ADMIN_*` already present; nothing new |
+
+The three auth routes are registered with explicit methods (`mux.Handle("POST /v1/auth/sign-in", …)`), ahead of the generic `{collection}` pattern, so `/v1/auth/me` is never read as a collection named `auth`.
+
+## 5. Frontend: what changes when the mock goes
+
+The UI PR (#15) was reviewed for isolation, not for content; its mock `src/lib/mock/owner-sign-in-admin-session-and-guarded-management.ts` was read here. **Its shape matches the contract** (`AuthUser { email, name, phone, role }`, `Door = "OWNER" | "CUSTOMER"`, outcomes `ok | invalid | not_admin | limited`), so the swap is one module plus two lines in `session.ts`. Where it departs, the departure is below with the frontend change named.
+
+| Mock | Contract | Decision and frontend change |
+|---|---|---|
+| Session kept in `localStorage` (`agentteam:session`) by `keepUser`, read by `fetchMe` | The cookie is the session; AUTH-004 AC-7: nothing in browser storage | **Deleted with the mock.** `session.ts` no longer imports `keepUser`. Its demo `signIn(email, name?, role?)` becomes **in-memory adoption** of a user the server just confirmed (`set(toSession(…))`, no storage, no password) — it must stay exported because `AuthPage` still calls it after registration until the customer story's BE swaps in the real sign-in (customer story design §4 says the same); the "demo sign-in" comment is removed. A reload after it shows the visitor as the server knows them. |
+| `fetchMe` never fails | `GET /v1/auth/me` is `200` or `401` or a failure | The real `fetchMe` returns the user on `200`, `null` on `401`, and **throws** on anything else or a network error. `session.ts` already maps a throw to a guest (`.then(…, () => set(null))`), so no change there; the cost is that a database outage during a reload sends an owner to the door, which is accepted: the door is drawn and a retry works. |
+| `postSignIn` returns `{kind:"ok"|"invalid"|"not_admin"|"limited"}` and never throws for an HTTP outcome | `200` / `401` / `403` / `429` / `5xx` | **The new client keeps this exact return type.** Mapping inside the module: `200` → `ok` (body is the user); `401` → `invalid`; `403` with a detail `NOT_AN_ADMIN` → `not_admin` (any other `403` → throws, shown as "unreachable"); `429` → `limited`; `5xx`, an unreadable body, or `fetch` throwing → **throws**, which `signInWithPassword` already turns into `"unreachable"` ("We could not sign you in. Please try again."). `SignInForm` and `session.ts` are therefore unchanged. |
+| The mock's 20-attempt counter, demo accounts, demo password | server | Deleted. The 21st attempt is the server's `429`. |
+| `postSignOut` clears local state | `POST /v1/auth/sign-out`, `204` | The new client posts with no body and no `Content-Type`, and **never throws**: a failed request still resolves, so `signOut()` ends with `set(null)` regardless (AUTH-008's failure row). |
+| Name shown after sign-in | server's `name` | The owner's name is `ADMIN_NAME` or the email's first part; `DashboardLayout` shows `session.name`. No change. |
+
+**New client module** — `src/lib/owner-sign-in-admin-session-and-guarded-management.ts`, replacing `src/lib/mock/owner-sign-in-admin-session-and-guarded-management.ts` (deleted). Exports `fetchMe`, `postSignIn`, `postSignOut` and the types `AuthUser`, `Door`, `SignInOutcome` (`keepUser` is gone). Every call uses the data client's base (`import.meta.env.VITE_API_URL ?? "/api"`, trailing slash trimmed, then `/v1/auth/…`) and `credentials: "include"`, as the data story's client does, so the cookie travels on the same terms as the reads. The sign-in call sends `{ email, password, door }` as JSON (`Content-Type: application/json`); the form trims nothing the user typed — the server trims and lower-cases the email. No user id, token or hash appears in any client type. The password is held in component state only for the call and cleared on any refusal (already so).
+
+**Files the BE PR touches in the frontend** (and no others): the new client module; the deleted mock; `src/lib/session.ts` (import path, the two `keepUser` calls, the comment); nothing in `App.tsx`, `SignInPage.tsx`, `content.json` (the five new keys are the UI PR's), `theme.css` or `index.css`.
+
+**The browser's guard is a courtesy, the server's is the rule.** `OwnerOnly`/`RequireRole` decide what is drawn; the management screens' writes are refused by `auth.RequireAdmin` (§3) whatever the browser does. A customer opening `/admin` makes **no** management request, because `OwnerOnly` draws the notice before its children mount (AUTH-003 AC-2).
+
+**Another tab.** A tab reads `/me` once, at load. Signing out in tab A leaves tab B drawn as signed in until its next load or until a write answers `401`; reload (AC) is the specified behaviour ("opening the site in another tab shows the same user" is about a new tab). Not built: a focus re-check — nothing in the SRS asks for it.
+
+## 6. Which acceptance criteria are proved where
+
+| SC | Proved by |
+|---|---|
+| SC-1, 2, 3, 4, 6 | `auth.Bootstrap` tests with a real Postgres (`TEST_DATABASE_URL`): empty DB + config → one admin, email lower-cased, name rule; second run → still one and the first password still checks; different password → first checks, second does not; empty config → no row and a log line; a customer already on `ADMIN_EMAIL` → no promotion; a 7-character password → no row, server still starts |
+| SC-5, 27, 29, 30, 31, 32 (server half) | sign-in / me / sign-out handler tests: `password_hash` is a bcrypt string not equal to the password; the three bodies hold exactly `email, name, phone, role`; `Set-Cookie` carries `HttpOnly`, `SameSite=Lax`, `Max-Age=1209600` (and `Secure` with `X-Forwarded-Proto: https`); the `sessions` row holds a 32-byte hash that is not the cookie value; a replay of the cookie after sign-out is `401` on `/me`; an unknown, malformed and expired cookie (row aged with `UPDATE … SET expires_at`, `created_at` moved back to keep the CHECK) are `401` |
+| SC-9, 10, 11, 15, 16 | sign-in handler tests: wrong password and unknown email give an identical status, code and body and no `Set-Cookie`; a customer at `door: OWNER` gets `403 NOT_AN_ADMIN` and no `Set-Cookie`, no `sessions` row; `Owner@Example.com` signs in; the 21st attempt is `429` before the body is read (a malformed 21st body is still `429`) and a right password after the limit is refused — the limiter is built with a short test window or a fake clock, never by waiting an hour |
+| SC-21, 22, 23, 26 | **guard tests** on a test-only route (§3): no cookie → `401`; customer cookie → `403`; admin cookie → `200`; an expired cookie → `401`. The same assertions on the data story's real `PUT /v1/treatments/{id}` become the integration check once both PRs are on `main`; until then the test-only route proves the guard |
+| SC-7, 8, 12, 13, 14, 17, 18, 19, 20, 24, 25, 28, 33 | browser flows at Verify (run local): sign in as the configured owner and land on `/admin`; Enter submits; the empty-email message; the generic line, the customer refusal with its link, the rate line (a tester sets `RATELIMIT_TEST_WINDOW`), and the unreachable line (backend stopped); each of the eleven management addresses draws for the owner; signed out → `/admin/bookings` lands on `/admin/sign-in`; customer session → the notice (the verifying run signs in a customer only once the customer story or `CUSTOMER_*` provides one); "Sign out" lands on `/admin/sign-in`; reload and a second tab stay signed in; browser storage holds nothing |
+
+SC-19's customer session cannot exist until a customer account does. This story does not build `CUSTOMER_*` or registration (the ERD extension §5); the notice is proved against the mock-era UI review and re-proved by the customer story's Verify. That is stated here so Verify does not report it as a failure of this story.
+
+## 7. Rollout and rollback
+
+1. Merge order: the data story's BE PR (migrations 1–4) → **this** BE PR (migrations 5–6, auth package, routes, frontend swap) → the customer story's BE PR (registration; no migration). The migration guard in `…091100_bookings_user` turns a wrong order into a readable start-up failure.
+2. The owner supplies `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally `ADMIN_NAME`) in Agent Team before the first run; the pipeline declares them with `request_secret`. Until then nobody can sign in to the management area and the log says why (SC-4). Choosing a password later and restarting works only while **no admin row exists**; changing it afterwards needs the project team (SRS open question), and a wrong first value is fixed by deleting the admin row, not by editing configuration.
+3. Rollback is a revert of the BE PR plus the two `down` files in reverse order (ERD extension §4). Accounts and sessions are lost on a `down`; the owner is recreated at the next start.
+
+## 8. Decisions recorded
+
+| Decision | Rejected alternative | Why |
+|---|---|---|
+| Routes are `sign-in` / `sign-out`, `door` is a required upper-case enum | `login` / `logout` of the plan text; the story file's lower-case optional `door` | The merged contract, the customer story's design and the UI mock already use the former; a second spelling would be two contracts for one endpoint. A required `door` means a form can never sign in at the wrong door by omission. |
+| Password checked **before** the door decision; always one bcrypt compare, even for an unknown or blank email | Refuse a customer at the owner's door by looking at the role first; skip the hash for a blank email | The first reveals which addresses are customers to anyone who guesses; the second makes "unknown" measurably faster than "wrong password". |
+| The guard is functions that answer their own failure (`RequireAdmin(w, r) (User, bool)`), in one package every story imports | A wrapper `auth.Admin(handler)`; per-handler checks of `user.Role` | A wrapper cannot run in the middle of the generic write layer's per-collection logic (e.g. "add a booking is not an owner action"); per-handler role comparisons drift. One function, one place that reads the role. |
+| A failed session lookup is `500`/`503` at the guard and `/me`, never a silent guest | Treat any lookup error as "no user" | An outage would sign everyone out and look like a wrong password; a `401` that is really a `500` hides the fault from the owner and the logs. |
+| Bootstrap creates the owner with one `INSERT … WHERE NOT EXISTS`, never promotes an existing customer, never updates | Upsert by email; promote the customer who owns `ADMIN_EMAIL` | An upsert would overwrite a password on restart (AUTH-001 AC-3); promotion turns a public sign-up into an admin. |
+| One sign-in `Limiter` instance, created in `internal/server/auth.go` and reused by the customer story | One per door | AUTH-009: the two forms share one counter. |
+| The session cookie value is the base64url token; the hash is of the **bytes** | Hash of the base64 text | A single canonical input; a malformed cookie is refused without a query. |
+| No sliding renewal, no "log out everywhere", no admin creation endpoint | Any of them | SRS §3 and contract §2.2: fixed 14 days; admins come from configuration. |
+
+## 9. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| Forgotten owner password has no self-service path (AUTH SRS §7 open question; the proposed default stands). | stakeholder |
+| `RATELIMIT_TEST_WINDOW` shortens every limiter in the process, including the sign-in one, on runs the workspace tests; production never sets it. | none |
+| The in-memory limiter resets at restart and does not span replicas (contract §2.8; one replica). | TL, none |
+
+
+<!-- story 4: Customer sign-up and sign-in: accounts -->
+# Service design extension — Customer sign-up and sign-in: accounts
+
+Story: `docs/auth/stories/customer-sign-up-and-sign-in-accounts.md` · Requirements: AUTH-005, AUTH-006, AUTH-007, AUTH-008, AUTH-009 (AUTH-004 reused).
+
+The project contract already specifies every endpoint this story needs — `POST /v1/auth/register` (§3.1), `POST /v1/auth/sign-in` with `door: CUSTOMER` (§3.2), `POST /v1/auth/sign-out` (§3.3), `GET /v1/auth/me` (§3.4) — plus the cookie (§2.2), the error catalog (§2.3), the validation boundary (§2.5), the rate counters (§2.8). **This file adds no endpoint, no error code and no detail code.** It does three things: it pins down the places where the contract was ambiguous for registration, it decides what the frontend changes when the mock goes, and it says which acceptance criteria belong to which owner. Paths are written without `/api`.
+
+## 1. Endpoints used
+
+| Endpoint | Auth | Built by | This story's part |
+|---|---|---|---|
+| `POST /v1/auth/register` | none | **this story** (handler, store, route) | all of it |
+| `POST /v1/auth/sign-in` | none | owner sign-in story | called with `door: "CUSTOMER"`; no server change |
+| `POST /v1/auth/sign-out` | none needed | owner sign-in story | called; no server change |
+| `GET /v1/auth/me` | any session | owner sign-in story | called; no server change |
+
+No user-list, user-by-id or profile endpoint exists or is added (AUTH-007 AC-2). `users` is not one of the nine `{collection}` names, so `GET /v1/users` and `GET /v1/users/{id}` already answer `404 NOT_FOUND`; the backend adds a test that proves it (SC-31).
+
+## 2. `POST /v1/auth/register` — pinned down
+
+The request, response and error table of project §3.1 stand unchanged. Clarifications, each an **additive refinement** of a sentence in §3.1 that the SRS decides:
+
+| Point | Decision | Why |
+|---|---|---|
+| Order of work | 1) rate counter (429), before the body is read · 2) `Content-Type` and body shape via `apikit.Decode` (400) · 3) field values (422) · 4) hash · 5) one transaction: insert user, insert session (409 on `uq_users_email`) · 6) cookie and `201` | Story "Check order"; §2.3's check order. Every attempt counts toward the 20/hour, valid or not, as the mock already does. |
+| Password **minimum** is counted in characters, **maximum** in bytes | `TOO_SHORT` when `utf8.RuneCountInString(password) < 8`; `TOO_LONG` when `len(password) > 72` | §3.1 says "8–72 bytes". AUTH-005 says "at least 8 characters" and SC-6 tests 7 characters. A 7-character Vietnamese password with accents is 8+ bytes and would pass a byte minimum, contradicting the SRS. 72 stays in bytes because that is the hash function's real limit. The browser's `minLength={8}` and the mock's `.length < 8` agree with the character rule. |
+| Email shape | After trimming and lower-casing: no whitespace anywhere, exactly one `@`, text on both sides, 3–254 characters. No dot required in the domain. | Matches the mock's regex (`^[^@\s]+@[^@\s]+$`) so the same strings pass in both worlds; §3.1's "one `@` with text either side" did not say whitespace. |
+| Blank checks | `name` and `email` are trimmed first; blank → `REQUIRED`, not `TOO_SHORT`. A missing `password` or `""` → `REQUIRED`; `password` is never trimmed. | §2.3's `REQUIRED` meaning. |
+| `details` order | name, email, phone, password. `details[0]` is the first failing field (the one the form focuses). Only one detail per field. | §3.1 "first failing field is first". |
+| `phone` | Trimmed, ≤ 30 characters (runes), no format check; blank → stored `''`. Echoed back as `""` when not given. | SC-7, story assumption. |
+| `name` limit | 100 **characters** (runes), so 100 is accepted and 101 is `TOO_LONG` (SC-12, SC-14). | §2.5: `max` counts runes. |
+| A cookie already on the request | Ignored (no lookup). The new token replaces it in the browser. | §3.1 notes. The old session row, if any, expires by itself. |
+| Cookie on failure | A `4xx`/`5xx` never sets or clears `st_session`. | AUTH-005 "no session" (SC-4). |
+| Logging | The request id and the outcome code only. Never the email, name, phone, password or hash. | Story privacy rule. |
+
+**Success** — `201`, `Set-Cookie: st_session=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=1209600` (`Secure` behind HTTPS), `Location: /v1/auth/me`:
+
+```json
+{ "email": "linh@example.com", "name": "Linh Trần", "phone": "", "role": "customer" }
+```
+
+**Every error this endpoint can answer** (project catalog, no new code):
+
+| HTTP | `error.code` | `details[]` | Trigger |
+|---|---|---|---|
+| 429 | `RATE_LIMITED` | — (`Retry-After` header) | 21st attempt from the address in an hour; no body read, no account (SC-38) |
+| 400 | `MALFORMED_REQUEST` | `UNKNOWN_FIELD` / `INVALID_TYPE` where it applies | not one JSON object, wrong `Content-Type`, wrong JSON type, a field the contract does not define, body over 1 MiB. `role` is *defined*, so it is accepted and discarded (SC-8) |
+| 422 | `VALIDATION_FAILED` | `name`: `REQUIRED`, `TOO_LONG` · `email`: `REQUIRED`, `INVALID_FORMAT`, `TOO_LONG` · `phone`: `TOO_LONG` · `password`: `REQUIRED`, `TOO_SHORT`, `TOO_LONG` | any value rule; nothing created (SC-5, SC-6, SC-12, SC-14) |
+| 409 | `CONFLICT` | `email`: `EMAIL_TAKEN` | address already registered in any capitals (SC-4); also the loser of a race, and a replay |
+| 500 | `INTERNAL` | — | a query, hash or insert failed; the transaction is rolled back so nothing is created |
+| 503 | `UNAVAILABLE` | — | database refused the connection |
+
+The `details[].field` of an `EMAIL_TAKEN` is `email` so the form can mark the field. `409`'s `message` is display text; the frontend does not show it (it uses its own words, §4).
+
+## 3. Sign-in, sign-out, me — what the customer door needs from them
+
+No change to the owner story's contract. For the record, how the customer pages use it:
+
+| Screen action | Call | Outcomes the form words |
+|---|---|---|
+| `/sign-in` submit | `POST /v1/auth/sign-in` `{ email, password, door: "CUSTOMER" }` | `200` → signed in (either role, AUTH-006 rule 4); `401 INVALID_CREDENTIALS` → "Check your email address and password." (wrong password, unknown email and blank-after-trim email are one answer, SC-18/19/27); `429` → "Too many attempts…" (SC-36/37); network failure or `5xx` → "We could not sign you in. Please try again." (SC-29) |
+| "Sign out" on `/sign-in`, `/register`, `/account` | `POST /v1/auth/sign-out` (no body) | `204`; the page then drops to guest whatever the answer (AUTH-008 failure row) |
+| Page load / reload | `GET /v1/auth/me` | `200` → signed in; `401` → guest (not an error) |
+
+`door: "CUSTOMER"` never answers `403 NOT_AN_ADMIN`. The customer door signs an `admin` in as that user and the form then follows `next`, which `safeNext` guarantees is never `/admin…` (SC-28).
+
+## 4. Frontend: what changes when the mock goes
+
+The UI PR (#16) was reviewed for isolation, not for content; its mock was read here. It is **close to the contract and nothing in it is a reason to change the endpoint**. Where it departs, the departure is below with the frontend change named.
+
+| Mock (UI PR #16) | Contract | Decision and frontend change |
+|---|---|---|
+| `Account { email, name, role }` | response also carries `phone` (`""` when not given) | Contract wins; the extra field is ignored by the form. Type gains `phone: string`. |
+| Reasons `name`, `email`, `short`, `taken`, `credentials`, `rate`, `network` | `422` details, `409 EMAIL_TAKEN`, `401`, `429`, other | Mapped **inside the client module** (table below), so `AuthForm.tsx` keeps its `errorKey` switch. One reason is added: `long` (password over 72 bytes), see below. |
+| `password` `maxLength` 72 (UTF-16 units) | max is 72 **bytes** | A password of accented letters can pass the input's limit and be refused by the server. The server answers `422 password TOO_LONG`; the form needs its own words: **add content key `pages.signin.error_long`**: "Your password is too long. Please use a shorter one." Mapped to the password field. This is the one new frontend string. |
+| Sign-in mock `signInAccount` | one shared endpoint, `door` required | **Delete `signInAccount`.** The sign-in branch of `AuthForm` calls `signInWithPassword(email, password, "CUSTOMER")` from `src/lib/session.ts` (added by the owner story) and maps its result: `"ok"` → `navigate(next)`; `"invalid"` → reason `credentials` (field `email`, as today); `"limited"` → `rate`; `"unreachable"` → `network`. `"customer"` cannot occur at this door. |
+| Register mock sets the session with `signIn(email, name, role)` | the cookie is the session; the browser must not store anything | Keep the call and the name: after the owner story, `session.ts` keeps `signIn(email, name?, role?)` as **in-memory adoption of a user the server just confirmed** (no storage, no password). The BE step makes sure it stays exported and storage-free, and removes the "demo sign-in" comment. It must not be deleted: `AuthForm` still calls it after `registerAccount`. |
+| Mock counters (20/hour, 8 characters, case-insensitive duplicate) | server-side | Deleted with the mock. The server owns them; the frontend keeps `minLength={8}` only as a hint (`noValidate` stays so every refusal gets the form's words). |
+
+**New client module** — `src/lib/customer-sign-up-and-sign-in-accounts.ts`, replacing `src/lib/mock/customer-sign-up-and-sign-in-accounts.ts` (deleted). It exports the same names `AuthForm` imports today: `registerAccount`, and the types `AuthField`, `AuthReason` (now with `long`), `AuthResult`, `Account`. It posts `{ name, email, phone, password }` as JSON to `/api/v1/auth/register` with `credentials: "same-origin"`, **never sends `role`**, and maps the answer:
+
+| Answer | `AuthResult` |
+|---|---|
+| `201` | `{ ok: true, account: { email, name, phone, role } }` |
+| `422`, `details[0]` is `name` (any code) | `{ ok: false, reason: "name", field: "name" }` |
+| `422`, `email` (`REQUIRED`, `INVALID_FORMAT`, `TOO_LONG`) | `{ reason: "email", field: "email" }` |
+| `422`, `password` `REQUIRED` or `TOO_SHORT` | `{ reason: "short", field: "password" }` |
+| `422`, `password` `TOO_LONG` | `{ reason: "long", field: "password" }` |
+| `422`, `phone` `TOO_LONG` (cannot happen: the input stops at 30; rune count ≤ UTF-16 units) | `{ reason: "network" }` (the generic sign-up failure) |
+| `409` | `{ reason: "taken", field: "email" }` |
+| `429` | `{ reason: "rate" }` |
+| `400`, `5xx`, a non-JSON body, or `fetch` throwing | `{ reason: "network" }` — shown as "We could not create your account. Please try again." and the typed values stay (SC-15) |
+
+The client never throws to the form for an HTTP outcome; `AuthForm`'s existing `catch` still covers a thrown error. No user id, token or hash appears in any client type. `?next=` stays purely client-side (`safeNext`), as the contract says (§3.1 notes); the server never sees it.
+
+`content.json` gains exactly one key (`pages.signin.error_long`) on top of the eight the UI added; no token, no `theme.css` or `index.css` change.
+
+## 5. Which acceptance criteria are proved where
+
+| SC | Proved by |
+|---|---|
+| SC-1, 4, 5, 6, 7, 8, 11, 12, 14, 38, 40 | backend integration tests on `POST /v1/auth/register` (real Postgres via `TEST_DATABASE_URL`): status, `details`, row contents (`role`, `phone = ''`, hash not equal to the password), `Set-Cookie` flags, one user and one session row after a success, none after a refusal; 429 on the 21st with no row |
+| SC-16, 18, 19, 21, 27, 36, 37, 40 | the owner story's sign-in tests, extended here with `door: "CUSTOMER"` cases (capitals, blank-after-trim, admin credentials accepted, the shared counter, 21st refused before any password check) |
+| SC-23, 25, 34, 35 | `sign-out` and `me` tests (owner story) plus the browser flow: after sign-out the captured cookie answers `401` on `/v1/auth/me` |
+| SC-31 | a test that `GET /v1/users` and `/v1/users/{id}` answer `404 NOT_FOUND` and that no route contains `users` |
+| SC-30, 32, 33 | **owned by the bookings stories** (BOOK-004/006, DATA-007): the booking reads take the user from the session only, a guest gets `401`, another customer's booking id is `404`. This story contributes the rule (§2.2 of the contract) and the session guard; it has no private list of its own to test. |
+| SC-2, 3, 9, 10, 13, 15, 17, 20, 22, 24, 26, 29, 39 | frontend: `safeNext`, `AuthPage`/`AuthForm` behaviour, the error mapping above, unchanged by the server |
+
+## 6. Rate limiting and addresses
+
+Exactly the contract's §2.8; restated only for what Dev must not get wrong: the registration counter is its **own** `ratelimit` instance (never shared with sign-in); the sign-in counter is the **one** instance the owner story created, taken from the same variable by both doors; the key is the client address as §2.8 defines it. Counters are in memory and reset on restart (single replica, accepted). A `429` counts and answers before the body is read, so a 21st attempt with a malformed body is `429`, not `400`.
+
+## 7. Migration and rollout
+
+No schema change (see the ERD extension §4). Rollout order is fixed by the dependency: the owner sign-in story's migration, endpoints and `session.ts` must be merged first. This story's BE PR adds one route (`POST /v1/auth/register`), one store method, one rate-limiter instance, and swaps the frontend client; rollback is a revert of that PR with no data cleanup (accounts it made remain valid).
+
+## 8. Decisions recorded
+
+| Decision | Rejected alternative | Why |
+|---|---|---|
+| Password minimum counted in characters, maximum in bytes | Bytes for both, as §3.1 reads literally | The SRS and SC-6 say "characters"; a byte minimum lets a short accented password through |
+| Registration inserts user and session in one transaction | Insert user, then session, with the session failure answering `500` and leaving the account | A retry would hit `EMAIL_TAKEN` for an account the visitor was told failed |
+| Duplicate decided by the unique index only | `SELECT` first, then insert | Racy anyway; the extra query buys nothing |
+| Customer sign-in uses `signInWithPassword(…, "CUSTOMER")`; no customer-specific sign-in client | A second `signInAccount` calling the same endpoint | Two clients for one endpoint would drift on the cookie and the shared counter |
+| One new frontend string, `error_long`, for a password over 72 bytes | Pre-limit the input by bytes in the browser, or truncate silently | The browser cannot count UTF-8 bytes in `maxLength`; truncating changes the password the visitor believes they set |
+| No password-strength rule beyond length | A character-class rule | Story assumption; the owner did not ask |
+
+## 9. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| Registration confirms an address is already registered (`EMAIL_TAKEN`); anyone can probe whether an address has an account. Accepted in the SRS; mitigated only by the 20/hour counter. | stakeholder (already informed in AUTH SRS §7) |
+| Unicode normalisation of passwords is not applied (§ERD 2). | TL, none |
+
+
+<!-- story 5: Make a booking: bookings, free times and confirmation -->
+# Service design — Make a booking: bookings, free times and confirmation (story 5, module `booking`)
+
+Requirements: BOOK-001, BOOK-002, BOOK-003, BOOK-004 (and DATA-006, DATA-007 as they apply to bookings). Tables: `docs/architecture/erd/make-a-booking-bookings-free-times-and-confirmatio.md` (no schema change). Paths are written without `/api`; the edge strips it.
+
+This story builds the booking endpoints of the merged contract — `POST /v1/bookings` (§3.6), `GET /v1/availability` (§3.9) and the `bookings` rows of the generic read and write layer (§3.5.4, §3.8) — and replaces the UI PR's mock. It extends the merged contract and **uses it unchanged**: no endpoint, error code or `details[].code` is added. What it adds is the precision needed to build and test them, and the frontend swap.
+
+## 1. Endpoints this story builds
+
+| Endpoint | Auth | Built here | Not built here |
+|---|---|---|---|
+| `POST /v1/bookings` | customer | everything (§3) | — |
+| `GET /v1/availability` | none | everything (§4) | — |
+| `GET /v1/bookings/{id}` | own customer or admin | the route, `Scope`, the 401/404 rules (§5.1) | — |
+| `GET /v1/bookings` | admin; customer own rows | the same registry entry serves it (§5.1), **tested here as admin** | the customer's list is proved and used by story 6 |
+| `PUT /v1/bookings/{id}`, `DELETE /v1/bookings/{id}` | admin | the `bookings` registry rules and the lock (§5.2) | the management screens (stories 2/3) |
+| `POST /v1/bookings/{id}/cancel` | customer (own) | — | story 6 |
+
+Registered beside the generic routes; the literal paths `/v1/availability` and `POST /v1/bookings` beat `{collection}` in `ServeMux`. A `POST /v1/bookings` from an admin is `403` here and **never** falls through to the generic add (merged §3.8).
+
+## 2. Decisions made at this gate
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| B1 | **The availability answer is the merged §3.9 envelope** (`therapists[].days[].times[].is_free`). The UI mock's `useBusy()` returns *raw held bookings* (`therapist, date, start, end, minutes, status`) and the page computes free times in the browser with `slotsFor`/`anySlots`; that mock is **not** the contract and is not carried over. The rules then live in one place, the server's, and a time shown free is bookable by construction (BOOK-003 rule 3). Frontend impact: §7. | Serving held bookings as "busy" rows: a second copy of the rules in TypeScript that can drift from Go, and `status`, `end` and `minutes` of a stranger's booking on the wire (BOOK-003 AC-2 forbids status). |
+| B2 | **One rule function, `Evaluate`, decides both endpoints** (§6). Availability calls it for every offered start and reports `is_free = (Evaluate == nil)`; `POST` calls it once. No handler repeats a rule. | Two implementations tested against each other: the second one is the bug. |
+| B3 | **Story 5 mounts `bookings` in the generic registry** — fields from `schema.json` (the parity test stops excluding it), the `Private` flags, the `Scope` hook (customer → own rows, admin → all, guest → 401), the `PUT` rules of §5.2 — and removes story 2's S1 "bookings is not served" exemption. This moves the `Scope` hook from story 6 (as story 2's hand-off table put it) to here, because `GET /v1/bookings/{id}` for the owning customer is this story's acceptance (SC-33…SC-36) and is the same code path as the list. Story 6 adds only `POST /v1/bookings/{id}/cancel` and the customer's-list tests. | Serve by-id here and forbid the customer's list until story 6: a branch that exists only to be deleted. |
+| B4 | **The 20-an-hour limit counts rows in the database** (ERD E2), checked before the body is read and again under the customer lock. | `ratelimit.New(20, time.Hour)`: counts attempts, resets on restart. |
+| B5 | **"Any available" is resolved by the browser, never the server.** `POST` always names a therapist (merged §3.6). The browser picks the **first therapist, in the order of the availability answer (= team order), who is free at that start**. | A server-side "any" value: a second assignment rule and an unpredictable therapist after the guest saw a name on the tile. |
+| B6 | **`days` is capped at 62 (merged §3.9) while `settings.days_ahead` may be up to 365.** The Book page asks for `min(days_ahead + 1, 62)` days. With the seeded 30 this is exactly SC-23's "all days-ahead + 1"; an owner who sets `days_ahead` above 61 gets a 62-day picker, while the server would still accept a later day by direct request. | Raising the cap to 366: ≈1.6 MB per read (366 × 6 × 24 starts). Paging "show more days" into several reads: machinery for a setting the owner has not asked for. Raised to PM (§10). |
+| B7 | **`GET /v1/availability` with `therapist` and `treatment`** answers `422 NOT_ONE_OF` on `therapist` only when that therapist does not give the treatment's kind of care; a therapist who gives it but is `away` yields `"therapists": []` (the merged text: "with `treatment`, qualified `live` therapists only"). The Book page never sends `therapist`: it reads all qualified therapists once and filters in the browser, so choosing a therapist costs no request. | Including the away therapist with empty days: contradicts "live only". |
+| B8 | **The booking client is `src/lib/make-a-booking-bookings-free-times-and-confirmatio.ts`** (the repository's `src/lib/{story-slug}.ts` convention), not `src/lib/booking.ts` as the story text says: `booking.ts` already exists and holds the pure date/slot helpers that other pages import. | Adding fetch code to `booking.ts`: mixes the network into a file that tests run without one. |
+| B9 | **Every `409` is one outcome on the page** ("Somebody has just taken that time…", merged §3.6 notes); the page branches on status, not on `details[].code`. The codes exist for the API's other consumers and for tests. | A line per code: eleven new strings the SRS did not ask for. |
+
+## 3. `POST /v1/bookings`
+
+**Auth** customer only. **Purpose** a signed-in customer confirms a treatment, a therapist and a free time. Request, success and error tables are merged §3.6; this section pins down what that left open.
+
+### 3.1 Order of work (the check order of merged §2.2, step by step)
+
+| Step | Check | Answer | Note |
+|---|---|---|---|
+| 1 | `auth.RequireCustomer(w, r)` — first line of the handler, before the body is touched | `401 UNAUTHENTICATED`; `403 PERMISSION_DENIED` for an admin (nothing is read, counted or saved, whatever the choice) | `500`/`503` if resolving the session failed |
+| 2 | The hourly count of ERD §3.2, by the session's user | `429 RATE_LIMITED` + `Retry-After` | Runs **before** the body is read, so a 21st request with a malformed body is `429`, not `400` |
+| 3 | `Content-Type: application/json`, one JSON object ≤ 1 MiB (`apikit.Decode`), into a struct of the eight request fields plus the nine ignored names (`id`, `reference`, `status`, `price`, `email`, `end`, `placed_at`, `updated_at`, `_source`) typed `json.RawMessage` | `400 MALFORMED_REQUEST` (+ `UNKNOWN_FIELD` for a name the contract does not define, `INVALID_TYPE` for a wrong JSON type of a defined field) | The nine ignored names are decoded and **discarded**: SC-3 |
+| 4 | Field values, all of them, then the two reference lookups | `422 VALIDATION_FAILED`, every failing field in `details`, in the order below | Nothing is locked yet |
+| 5 | The transaction of ERD §3.1: customer lock → recount → therapist lock → `FOR SHARE` reads → `Evaluate` → insert | `409 CONFLICT` with exactly one detail; `429` if the recount finds 20 (another request of this customer won the race) | |
+
+### 3.2 Step 4 — field rules (`details[]`, in this order; one detail per field)
+
+| Field | Rule → detail code |
+|---|---|
+| `treatment` | absent or blank → `REQUIRED`; no such id → `UNKNOWN_REFERENCE`; status `draft` → `TREATMENT_NOT_BOOKABLE` (SC-13) |
+| `minutes` | absent or `0` → `REQUIRED`; not 60 or 90 → `NOT_ONE_OF`. (Whether *this treatment* offers it is a **409** rule, `LENGTH_NOT_OFFERED`, not a 422.) |
+| `therapist` | absent or blank → `REQUIRED`; no such id → `UNKNOWN_REFERENCE` |
+| `date` | absent → `REQUIRED`; not a real `YYYY-MM-DD` day (`2026-02-30`) → `INVALID_FORMAT` |
+| `start` | absent → `REQUIRED`; not `HH:MM` with `00:00`–`23:59` → `INVALID_FORMAT` |
+| `customer` | trimmed blank → `REQUIRED`; over 80 characters (runes) → `TOO_LONG` |
+| `phone` | trimmed blank → `REQUIRED`; over 30 → `TOO_LONG` |
+| `note` | absent = `""`; trimmed over 300 → `TOO_LONG` (SC-17: 301 is refused naming `note`, 300 is accepted) |
+
+### 3.3 Step 5 — the 409 rules, in the merged order
+
+`Evaluate` (§6) returns the **first** failing rule. `details[0]` is `{ field, code, message }`; `field` names what the guest would change:
+
+| Code | `field` | Fails when |
+|---|---|---|
+| `LENGTH_NOT_OFFERED` | `minutes` | `minutes` is neither `treatments.minutes` nor a non-zero `minutes_long` |
+| `THERAPIST_UNQUALIFIED` | `therapist` | the treatment's `category` is not in the therapist's `categories` |
+| `THERAPIST_AWAY` | `therapist` | therapist `status = 'away'` |
+| `NOT_WORKING_DAY` | `date` | the weekday of `date` is not in the therapist's `days` |
+| `DAY_OFF` | `date` | `date` is in the therapist's `days_off` |
+| `TOO_SOON` | `start` | the start instant is before `now + lead_minutes` (a day already past included). Exactly `lead_minutes` away is accepted |
+| `TOO_FAR` | `date` | `date` is later than today + `days_ahead` days. Exactly `days_ahead` away is accepted |
+| `OUTSIDE_HOURS` | `start` | start before `settings.open`, or end after `settings.close`. Ending exactly at closing is accepted |
+| `OUTSIDE_SHIFT` | `start` | start before the therapist's `shift_start`, or end after `shift_end`. Ending exactly at shift end is accepted |
+| `NOT_A_START_TIME` | `start` | `start − max(open, shift_start)` is not a whole multiple of `slot_step` |
+| `TIME_TAKEN` | `start` | a live booking of the therapist overlaps `[start − buffer_minutes, end + buffer_minutes)` — see §6; also the answer to SQLSTATE `23P01` |
+
+`Retry-After` is set only on `429`. A refused attempt writes nothing and takes no number from `booking_number_seq` (ERD E6).
+
+### 3.4 Success
+
+`201`, `Location: /v1/bookings/bk-1001`, `Cache-Control: no-store`, the record exactly as merged §3.5.5/§3.6 shows it — `id, reference, customer, email, phone, note, treatment, minutes, therapist, date, start, end, price, status, placed_at, updated_at, _source`. It is read back from the insert's `RETURNING` (no second query), with `start`/`end` as `HH:MM` and instants as RFC 3339 with the spa's offset. `user_id`, `starts_at`, `ends_at`, `position` never appear.
+
+### 3.5 Every error this endpoint can answer
+
+| HTTP | `error.code` | `details[]` | Trigger |
+|---|---|---|---|
+| 401 | `UNAUTHENTICATED` | — | no session (SC-14) |
+| 403 | `PERMISSION_DENIED` | — | admin session (SC-14) |
+| 429 | `RATE_LIMITED` | — (`Retry-After`) | 20 bookings created in the trailing hour (SC-19) |
+| 400 | `MALFORMED_REQUEST` | `UNKNOWN_FIELD` / `INVALID_TYPE` where it applies | wrong content type, not an object, over 1 MiB, an undefined field, a wrong JSON type |
+| 422 | `VALIDATION_FAILED` | `REQUIRED`, `TOO_LONG`, `NOT_ONE_OF`, `INVALID_FORMAT`, `UNKNOWN_REFERENCE`, `TREATMENT_NOT_BOOKABLE` per §3.2 | any field rule (SC-13, SC-17) |
+| 409 | `CONFLICT` | one of the eleven codes of §3.3 | a choice rule (SC-6 … SC-12) |
+| 500 | `INTERNAL` | — | a query or the insert failed; the transaction is rolled back and nothing is saved |
+| 503 | `UNAVAILABLE` | — | the database refused the connection |
+
+**Replay and double-click** — an identical second request is `409 TIME_TAKEN` (merged §2.6); two tabs of one customer are serialised by the customer lock. The Book page also disables the button while saving.
+
+## 4. `GET /v1/availability`
+
+**Auth** none. Request, envelope and error tables are merged §3.9. Pinned down:
+
+### 4.1 Query handling
+
+| Step | Rule |
+|---|---|
+| 1 | Any parameter other than `minutes`, `days`, `from`, `treatment`, `therapist` → `400 MALFORMED_REQUEST`, `UNKNOWN_FIELD` naming it (SC-32). A repeated parameter is `400` too. |
+| 2 | An empty value of `from`, `treatment` or `therapist` is the same as absent. An empty `minutes` or `days` is absent, hence `REQUIRED`. |
+| 3 | Values, all of them: `minutes` `REQUIRED` / `INVALID_TYPE` (not an integer) / `NOT_ONE_OF` (not 60, 90); `days` `REQUIRED` / `INVALID_TYPE` / `OUT_OF_RANGE` (outside 1–62); `from` `INVALID_FORMAT` (not a real day); then `treatment` `UNKNOWN_REFERENCE` / `TREATMENT_NOT_BOOKABLE`, and `NOT_ONE_OF` on `minutes` when the treatment does not offer that length; `therapist` `UNKNOWN_REFERENCE`, and `NOT_ONE_OF` on `therapist` when it does not give the treatment's kind of care (B7). → `422`, every failing parameter in `details`, each naming it (SC-32). |
+| 4 | `from` defaults to the spa's today (`bizclock`). A day before today is allowed; every start on it is `is_free: false`. |
+
+### 4.2 Algorithm
+
+Four reads in total — `settings`, the therapists (all, `ORDER BY position, id`, or the one asked for), the treatment (when given), and **one** live-bookings query for the whole range and all visible therapists (ERD §3.3, `ANY($1::text[])`, `date BETWEEN from − 1 AND from + days`). Everything after is in memory:
+
+1. Visible therapists: with `treatment`, those giving its `category` **and** `status = 'live'`; without it, all (an `away` one is present with empty `times`); a named `therapist` narrows to that one.
+2. For each therapist and each of the `days` consecutive days, `times = Offered(settings, therapist, minutes, day)`: empty when the therapist is `away`, does not work that weekday or has the day off; else every `slot_step` minutes from `max(open, shift_start)` while `start + minutes ≤ min(close, shift_end)`, ascending (SC-28: a 13:00–21:00 therapist gives 13:00…20:00 at 60 minutes and 13:00…19:30 at 90).
+3. For each offered start, `is_free = Evaluate(…) == nil` with the live bookings of **that therapist** (B2). Offered starts cannot fail `OUTSIDE_HOURS`, `OUTSIDE_SHIFT` or `NOT_A_START_TIME`, so in practice `is_free` is false for `TOO_SOON`, `TOO_FAR` and `TIME_TAKEN` only — which is why days outside the booking window list their starts, all taken.
+
+The answer contains therapist ids, dates, `HH:MM` starts and `is_free` and **nothing else**: no booking id, reference, name, email, phone, note, price or status (SC-27). A test serialises the answer for a database holding a booking named "Linh Trần" with a note and asserts none of those strings, nor `bk-`, `ST-`, `pending`, `confirmed` or the word `price`, occurs in it. `Cache-Control: no-store`; an owner's edit shows at the next read (SC-31).
+
+**Size** — the Book page's read is 31 days × up to 6 therapists × ≤ 23 starts ≈ 4,300 entries ≈ 190 KB of JSON before compression; the edge proxy compresses JSON. Fixed by the contract, accepted: a smaller shape would change the endpoint This week also uses.
+
+### 4.3 Errors
+
+As merged §3.9: `400 MALFORMED_REQUEST`, `422 VALIDATION_FAILED`, `500 INTERNAL`, `503 UNAVAILABLE`. No `401`/`403`: public.
+
+## 5. `bookings` through the generic layer
+
+### 5.1 Reads — `GET /v1/bookings`, `GET /v1/bookings/{id}`
+
+The registry entry's `Scope(user auth.User) Scope` returns `{Deny, Where, Arg}`: a guest is refused with **401 before any SQL**; a customer gets `user_id = $n` with the session user's uuid; an admin gets no predicate. The list and the by-id read share it, so the rule cannot differ between them.
+
+| Caller | by id | list |
+|---|---|---|
+| Guest | `401 UNAUTHENTICATED` (SC-34) | `401` |
+| Customer, own booking | `200`, the record (§3.4 shape) (SC-33) | `200`, own rows only; the `email` filter is ignored (merged §3.5.4) |
+| Customer, another's id **or** an unknown id | `404 NOT_FOUND` — same status, body and message for both (SC-35) | — |
+| Admin | `200` any booking (SC-36) | `200` every row, every filter |
+
+Both carry `Cache-Control: no-store` (they hold personal data). A query parameter on the by-id read is `400` (merged §3.5.3). The record holds the private fields only because the caller is its customer or an admin; no public response ever does (DATA-007 AC-7).
+
+### 5.2 Writes — admin only (`PUT`, `DELETE`)
+
+As merged §3.8, with the lock and the checks of ERD §3.5: `PUT` takes the therapist advisory lock for the resulting therapist, then the row lock; changes only the keys sent among `customer, email, phone, note, treatment, minutes, therapist, date, start, status`; re-derives `end`, `starts_at`, `ends_at`; leaves `price`, `reference`, `placed_at` and `user_id` as stored; and refuses a result that overlaps another live booking of that therapist with `409 CONFLICT` / `TIME_TAKEN` (reviving a cancelled booking into a taken time included). The lead-time, days-ahead, shift, hours and gap rules are **not** applied to the owner. `DELETE` is a hard delete: `204`, a later read is `404`. A customer's `PUT`/`DELETE` is `403` (merged §3.8). `POST /v1/bookings` is the §3 handler, never the generic add.
+
+## 6. The shared rule function — `internal/booking`
+
+One package, no HTTP and no SQL in it (pure functions of values), so it is tested without a database and cannot be bypassed by a handler. The package is named in the merged contract; **no file in it or in `internal/server` has a base name equal to a collection name** (`booking.go`, `bookings.go`), which `open_pr` refuses — use `rules.go`, `free.go`, `place.go`, `reserve.go`.
+
+```go
+// Rules is settings as the rule function needs it.
+type Rules struct {
+    Open, Close            time.Duration // minutes from midnight, spa-local
+    SlotStep, Buffer       time.Duration
+    Lead                   time.Duration
+    DaysAhead              int
+}
+type Held struct{ Start, End time.Time } // a live booking of ONE therapist, instants
+
+// Evaluate returns the first failing rule in the merged order, or "" if the start is bookable.
+func Evaluate(r Rules, tr Therapist, tm Treatment, minutes int, day Date, start Clock, held []Held, now time.Time, loc *time.Location) Code
+
+// Offered lists the starts of a therapist and day (§4.2 step 2); empty when not working.
+func Offered(r Rules, tr Therapist, minutes int, day Date) []Clock
+```
+
+Rules, in the order of §3.3. All local-clock comparisons use minutes from midnight; the lead and the clash use **instants** built once with `loc` (no `time.Now()` anywhere: `now` is `bizclock`'s).
+
+- `TOO_SOON`: `startInstant < now + Lead` (strict: exactly `Lead` away is bookable). `TOO_FAR`: `day > today + DaysAhead`.
+- `TIME_TAKEN`: for each held booking, a clash when `startInstant − Buffer < held.End && held.Start < endInstant + Buffer` (strict both sides: a booking that begins exactly `Buffer` after the held one ends is accepted).
+- `OUTSIDE_HOURS` before `OUTSIDE_SHIFT` before `NOT_A_START_TIME`: a 21:30 start for 60 minutes is `OUTSIDE_HOURS` although 21:30 is on the grid.
+
+Worked values the tests pin (open 09:00, close 21:00, step 30, buffer 15, lead 120, days ahead 30; a held booking 14:00–15:00; therapist shift 09:00–21:00 unless stated):
+
+| Request | Answer | SC |
+|---|---|---|
+| 60 min at 15:00 / 13:00 | `TIME_TAKEN` | 6 |
+| 60 min at 15:30 / 12:30 | accepted | 6 |
+| 60 min at 15:10 | `NOT_A_START_TIME` | 6 |
+| 60 min at 21:30 | `OUTSIDE_HOURS`; 20:00 is accepted (ends at close) | 9 |
+| 90 min at 16:00, shift ends 17:00 | `OUTSIDE_SHIFT`; 15:30 is accepted (ends at shift end) | 9 |
+| now 10:00 today: 11:00 / 12:00 | `TOO_SOON` / accepted | 11 |
+| today + 31 days / today + 30 days | `TOO_FAR` / accepted | 11 |
+| 90 min on a 60-only treatment | `LENGTH_NOT_OFFERED` | 12 |
+| the held booking is `cancelled` | 14:00 accepted | 7 |
+
+**Concurrency proof** (SC-8): a test starts two goroutines, with two different customers, each running the full §3.1 transaction for the same therapist and start, released together by a barrier; exactly one `201` and one `409 TIME_TAKEN`, one row. A second case does the same with overlapping but different starts. A third runs it with the exclusion constraint dropped in the test database, proving the lock alone holds (ERD E8).
+
+**Free equals bookable** (SC-31): a property test reads `/v1/availability` for a fixture week and then POSTs **every** start it marked `is_free: true` as a fresh customer on a fresh database (and every `false` one for a non-window reason expects a 409), asserting the two never disagree.
+
+## 7. Frontend: what changes when the mock goes
+
+The UI PR (#18) was reviewed for isolation, not for content; its mock was read here. The pages, copy and states are right and stay. The mock's **data shape** is not the contract (B1), so the swap is one client module plus two small edits of how `Book.tsx` reaches the pure helpers — still no new design and no token change.
+
+| Mock (UI PR #18) | Contract | Decision and frontend change |
+|---|---|---|
+| `useBusy(): Busy[]` — held bookings with no names, the browser computes free times (`slotsFor` / `anySlots`, `stillFree`) | `GET /v1/availability` answers `is_free` per start | **`useAvailability(treatmentId, minutes)`** replaces it (below). `selection.ts` stops calling `slotsFor`/`anySlots`/`stillFree`. `lib/booking.ts` keeps every export (`Schedule.tsx` still imports `slotsFor` until story 7's BE lands); only the `Busy` type is deleted when nothing imports it. |
+| `submitBooking` — `{kind: "saved"\|"taken"\|"too_many"\|"failed"}`, calls `stillFree` then `saveRecord` | `POST /v1/bookings` | **Same signature and `Outcome` type**; the body is built here and sends **only** the eight request fields — never `status`, `price`, `email`, `reference`. `selection.newBooking` and `stillFree` are deleted, and `Book.tsx` imports only `chosen`, `resolve` and `Choice` from `selection.ts`. |
+| `useBooking(id, session, demo)` — `useRecord` plus a client-side "is it mine" test on `email` | the server decides (`401`/`404`) | **Same signature**; the body is `useRecord<Booking>("bookings", session \|\| demo ? id : undefined)` and returns `{ booking: item, loading }`. The `mine` test is deleted: ownership is the server's, so another customer's booking is a `404` and `item` is `undefined` → the existing `Missing` screen (SC-35). With no session the page's `Navigate` runs without a request (SC-34). |
+| `Outcome` has no 401 or 403 | a session may expire while the page is open | `401`, `403`, `400`, `422`, `5xx`, a body that is not JSON and `fetch` throwing all become `{ kind: "failed" }` (SC-20). The page has no per-field copy for a 422 and the SRS asks for none. |
+| the page says nothing while records load | the first availability read takes a round trip | `useAvailability` returns `{ data, loading }`; `Book.tsx` does not draw `pages.book.no_days` while `loading` (it would flash "Nobody is free…" before the answer). |
+
+**New client module** — `src/lib/make-a-booking-bookings-free-times-and-confirmatio.ts`, replacing `src/lib/mock/make-a-booking-bookings-free-times-and-confirmatio.ts` (deleted). Uses the data module's base (`import.meta.env.VITE_API_URL ?? "/api"`, trailing slash trimmed, then `/v1/…`) and `credentials: "include"`. Exports `useAvailability`, `submitBooking`, `useBooking`, and the types `Outcome`, `Guest`, `Availability`.
+
+| Function | Behaviour |
+|---|---|
+| `useAvailability(treatmentId, minutes)` | With no treatment or no `settings` yet: no request, `{ data: null, loading: false }`. Else one `GET /v1/availability?minutes=<m>&days=<min(settings.days_ahead + 1, 62)>&treatment=<id>` (no `from`: the server's today; no `therapist`: B7), tracked like the data module's reads, aborted when the inputs change. A module-level version counter, bumped by `submitBooking` on `saved` and on `taken`, makes every mounted `useAvailability` fetch again — so the page "refreshes the times" after a 409 (SC-15) without `Book.tsx` calling anything. A failed read leaves `data` as it was and draws as for no times. |
+| `submitBooking({ choice, guest, session, settings })` | `POST /v1/bookings` with `{ treatment, minutes, therapist: choice.assigned.id, date, start, customer: guest.name.trim(), phone: guest.phone.trim(), note: guest.note.trim() }` and `Content-Type: application/json`. No session, an admin session or `choice.assigned` missing: returns `failed` **without a request** (SC-18). `201` → `{ kind: "saved", id: body.id }`; `409` → `taken`; `429` → `too_many`; anything else → `failed`. |
+| `useBooking(id, session, demo)` | as the table above. |
+
+**`selection.ts`** — `resolve` takes `availability: Availability | null` in place of `bookings`. To ask for availability the page needs the treatment and length *before* `resolve`, so the first half of `resolve` is exported as `chosen(params, treatments) → { treatment, minutes }` and `resolve` calls it. From the answer, `slotsOn(day)` is: over the therapists of the pool (`picked` if any, else `who`), for each `start` of that day in ascending order, `free` when **any** pool therapist has `is_free` at it, and `therapist` the **first in the answer's order** who does (B5). `days` is the answer's own `from` plus `days` days — not the browser's clock — so the picker can never offer a day the server did not list; `free(day)` is "some slot of `slotsOn(day)` is free". `price`, `who`, `picked` and `assigned` are unchanged.
+
+**Files the BE PR touches in the frontend** (and no others): the new client module; the deleted mock; `src/lib/selection.ts`; `src/pages/Book.tsx` (import path, `useAvailability`, `chosen`/`resolve` call, the `loading` guard, no `stillFree`/`saveRecord`); `src/pages/Booking.tsx` (import path); `src/lib/booking.ts` (delete the `Busy` type only if unused); `src/test/selection.test.ts` (its `stillFree` and `newBooking` cases go; `resolve` is exercised with an availability fixture); and nothing in `App.tsx`, `content.json` (the three keys are the UI PR's), `theme.css` or `index.css`. `src/test/booking.test.ts` stays as it is.
+
+**Guest flow** (SC-4, SC-5) is entirely client-side and already built: "Sign in to confirm" goes to `/sign-in?next=<pathname+search>`; `safeNext` (story 4) must return a same-site path **with its query string** untouched. The Verify step proves it end to end with all four choices.
+
+**Reading the confirmation** — after `201` the page navigates to `/booking/<id>`; `useRecord` reads `GET /v1/bookings/<id>` fresh, so the page shows what the server stored, not what the browser sent (SC-33, AC-12).
+
+## 8. Where code lives
+
+| File | Contents |
+|---|---|
+| `internal/booking/rules.go` | `Rules`, `Evaluate`, `Offered`, the code constants and their messages (pure) |
+| `internal/booking/free.go` | the availability assembly over loaded values (pure) |
+| `internal/booking/place.go` | the store: the insert transaction (locks, recount, `FOR SHARE` reads, insert, error mapping), the live-bookings queries, the owner's `PUT` hook |
+| `internal/server/reserve.go` | `POST /v1/bookings` handler: guard, count, decode, field rules, store call, responses |
+| `internal/server/availability.go` | `GET /v1/availability` handler |
+| `internal/records/…` | the `bookings` registry entry, `Scope`, the `PUT` hook; the parity test no longer excludes `bookings`; story 2's "bookings is 404" exemption and its test are replaced by "guest → 401" |
+| `server.routes` | two added lines: the two fixed routes, ahead of `{collection}` |
+
+Nothing is added to `internal/ratelimit` (B4). `.env.example` gains nothing; no secret is needed (`BUSINESS_TIMEZONE` and the test clock `BUSINESS_NOW` already exist).
+
+## 9. Which acceptance criteria are proved where
+
+| SC | Proved by |
+|---|---|
+| 1, 2, 3, 13, 14, 17, 19 | backend integration tests on `POST /v1/bookings` (real Postgres via `TEST_DATABASE_URL`, session cookies from the owner story's test helper): 201 and the stored row (email from the session, status from `auto_confirm`, `end_time`, price for the length, `ST-1001` then `ST-1002`); the nine ignored names stored as the server's; 401, 403 with an unchanged row count, 422 naming `note`, the 21st booking `429` with `Retry-After` and no row; a refused attempt takes no number |
+| 6, 7, 9, 10, 11, 12 | `internal/booking` unit tests of `Evaluate` (the table of §6, including each boundary on both sides) plus one HTTP-level case per 409 code asserting `details[0].code` and that nothing was saved |
+| 8 | the two-goroutine barrier tests of §6 |
+| 27, 28, 29, 30, 31, 32 | availability handler tests: signed-out 200; the serialised-body privacy test; the 13:00–21:00 times at 60 and 90; day-off and away empty; `treatment` filters therapists; the 14:00–15:00 booking and its cancellation; lead time; the 422 and 400 cases naming the parameter; the free-equals-bookable property test; an owner `PUT` of a shift or a day off visible at the next read |
+| 33, 34, 35, 36 | by-id handler tests: owner customer 200, guest 401, another customer and an unknown id 404 with byte-identical bodies, admin 200; the same predicate in the list (admin sees all; a customer's list holds only own rows even with `?email=` of another) |
+| 4, 5, 15, 16, 18, 20, 21, 22, 23, 24, 25, 26, 37 | frontend tests (`resolve` with an availability fixture; `submitBooking` against a stubbed `fetch`: the body holds exactly the eight keys, `409`/`429`/`500`/throw map to `taken`/`too_many`/`failed`/`failed`; admin and signed-out send nothing) and the browser flows at Verify |
+
+Fixtures are written as literals in `_test.go` files; nothing is named after a booking collection and no `INSERT INTO bookings` exists outside tests.
+
+## 10. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| B6: the owner's form allows `days_ahead` up to 365 (story 2) while availability reads at most 62 days. Suggest the form cap `days_ahead` at 60 so the picker and the rule agree. | PM, a one-line change to story 2's `settings` rule |
+| The `409` messages are display text for the API's own consumers; the Book page ignores them (B9). | none |
+| `bookings.email` is a snapshot; a customer who later changes their account email keeps their old bookings readable (they are matched by `user_id`, not by email). | none |
+
+
+<!-- story 6: Your account: your bookings and cancelling -->
+# Service design — Your account: your bookings and cancelling (story 6, module `booking`)
+
+Requirements: BOOK-005, BOOK-006, DATA-007 (as it applies to bookings). Tables: `docs/architecture/erd/your-account-your-bookings-and-cancelling.md` (no schema change). Paths are written without `/api`; the edge strips it.
+
+This story builds **one new endpoint**, `POST /v1/bookings/{id}/cancel` (merged §3.7), proves the customer's reads of `GET /v1/bookings` and `GET /v1/bookings/{id}` (merged §3.5.4) and the refusal of a customer's `PUT`/`DELETE` (merged §3.8), and replaces the UI PR's mock. It extends the merged contract and **uses it unchanged**: no endpoint, error code or `details[].code` is added.
+
+## 1. Endpoints this story builds
+
+| Endpoint | Auth | Built here | Not built here |
+|---|---|---|---|
+| `POST /v1/bookings/{id}/cancel` | customer (own) | everything (§3) | — |
+| `GET /v1/bookings` | customer: own rows | **nothing new**: story 5 mounted the registry entry and `Scope` hook (its B3). This story **tests** the customer's list (§4) | the admin's list screens (stories 2/3) |
+| `GET /v1/bookings/{id}` | customer: own; admin: any | **nothing new**: same code path. Tested here (§4) | — |
+| `PUT /v1/bookings/{id}`, `DELETE /v1/bookings/{id}` | admin | nothing new; this story asserts a **customer** gets `403` and nothing changes (SC-19) | — |
+| `POST /v1/bookings`, `GET /v1/availability` | — | — | story 5 |
+
+The story text lists the two reads as this story's. They are not rebuilt: story 5 had to build them (its confirmation page reads `GET /v1/bookings/{id}`), and building a second copy here would put two `Scope` implementations in one registry. The dependency is recorded: this story's BE branch starts from main **after** story 5's BE merge (or rebases on it); if the registry entry is not there Dev stops and reports it.
+
+## 2. Decisions made at this gate
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| A1 | **The mock's shapes are sound and are the contract's.** The paged envelope `{items,total,page,limit}`, a booking record with `id, reference, customer, email, phone, note, treatment, minutes, therapist, date, start, end, price, status, placed_at, updated_at, _source`, and "cancel answers the whole record" are all merged §3.5/§3.7. Components render them unchanged. | — |
+| A2 | **The mock's error codes are not the wire's, and the client maps them.** The mock throws `ApiError(409, "NOT_LIVE")` and `ApiError(409, "CUTOFF_PASSED")`; the server answers `error.code = "CONFLICT"` with `details[0].code` = `NOT_LIVE` / `CUTOFF_PASSED` (merged §2.3). The client lifts `details[0].code` into `ApiError.code` for a `409` and keeps `error.code` otherwise. Frontend change: one function in the new client; `my-bookings.ts` already branches on `ApiError.code` and is unchanged. | Changing the contract to a top-level `CUTOFF_PASSED`: breaks the closed catalog every other story reads. |
+| A3 | **The page loops pages with `limit=100` and stops when `items.length < limit` of the answer, or when what it holds reaches `total`.** The mock used 50; the server clamps `limit` above 100 to 100 and the answer's `limit` says so, so the loop reads the answer's `limit`, never its own request (merged §2.4). 130 bookings (SC-14) is two requests. | Loop on `items.length < 50` against a server that returns 100: reads page 2 as "short" never, loops one request too many; or worse, stops early if the server clamped lower. |
+| A4 | **The list is requested with `sort=-date`** (merged §3.5.4). Ties break by `id`, so paging is stable. The page still sorts "Coming up" soonest first and "Earlier visits" newest first itself (it must: the two groups are cut by `now`, not by the server). | Server-side `status` / `upcoming` filters: the "coming up" rule is a spa-clock rule that exists once, in `isComing`; a second implementation in Go would drift. |
+| A5 | **A `GET /v1/bookings` by an admin answers every booking, and the account page must never be the thing that asks.** The route is shared, so the server cannot tell "the admin on /account" from "the admin's management list". Frontend change: `useMyBookings` is called **only when the session's role is `customer`**; for an admin session the page reads nothing and shows the empty panel (an admin has no bookings of their own; the management area is theirs). | Filtering by email in the browser: it would still download every customer's personal data into an admin's account page. Server-side special case for `/account`: no such route exists, and a query flag that narrows an admin would be an owner-like filter on a route we promise ignores them. |
+| A6 | **No rate limit on the cancel.** It touches only the caller's own rows, is bounded by the number of bookings the caller has, is replay-safe by its own invariant (merged §2.6: the second is `409 NOT_LIVE`), and the session already costs a sign-in (20/h). A `429` would be a new code on this endpoint. | A per-customer counter: a state machine for a write that cannot be abused. |
+| A7 | **The cut-off is judged by the server alone; the page's `mayCancel` is only a hint.** The page reads `settings.cancel_hours` through the public collection read (cached by the data module, merged story 2 S9), which may be stale after the owner changes it (SC-28). That is fine: the button is shown, the request is refused `409 CUTOFF_PASSED`, the page rereads the booking and shows the too-late line (SC-29, already built). A fresh page load reads `settings` again. | Making `settings` uncached for this page: a second data path for a hint. |
+| A8 | **The order of the cancel's checks follows merged §2.2 (401 → 403 → 404 → 400 → 409), and the 404 comes from a scoped read taken *before* the body is looked at** (§3.1). | Body check first: a stranger sending a body to someone else's booking would learn "400" and not "404" — one more difference between "mine" and "not mine". |
+| A9 | **No `Content-Type` is sent, and none is required, for the cancel.** The merged §2.1 rule (a JSON body must declare JSON) concerns requests with a body; this one has none. | Requiring `application/json` on an empty `POST`: breaks the browser's plain `fetch(url, {method: "POST"})` for no gain. |
+| A10 | **Handler and package files are named so none has a base name equal to a collection** (`open_pr` refuses it): `internal/booking/cancel.go` (the pure rule), `internal/server/cancel.go` (the handler), `internal/store/cancel.go` (the transaction). | `bookings.go`: refused by the PR check. |
+
+## 3. `POST /v1/bookings/{id}/cancel`
+
+**Auth** customer (own booking). **Purpose** the booking's customer releases an upcoming booking until the spa's cut-off. Request, success and error tables are merged §3.7; this section pins down what that left open.
+
+**Path** `id` — the booking id, text (`bk-1001`). Any string is accepted by the router; it is only ever a bound parameter. **Query** none: any query parameter is `400 MALFORMED_REQUEST`, detail `UNKNOWN_FIELD` naming it (merged §2.5, fixed-shape endpoint). **Body** none.
+
+### 3.1 Order of work
+
+| Step | Check | Answer | Note |
+|---|---|---|---|
+| 1 | `auth.RequireCustomer(w, r)` — first line of the handler, before the id, the query or the body is touched | `401 UNAUTHENTICATED`; `403 PERMISSION_DENIED` for an admin, **whatever the id** (an admin cancelling an unknown id is `403`, not `404`) | `500`/`503` if resolving the session failed |
+| 2 | Scoped existence read: `SELECT 1 FROM bookings WHERE id = $1 AND user_id = $2` with the session's user | `404 NOT_FOUND` for an unknown id **and** for another customer's booking, one status, one body, one message | no lock held |
+| 3 | Query string empty | `400 MALFORMED_REQUEST` + `UNKNOWN_FIELD` | |
+| 4 | Body empty: `Content-Length` is absent or `0`, and one read of at most 1 byte from the body returns EOF. Any content, including `{}` and `null`, whatever the `Content-Type` | `400 MALFORMED_REQUEST` | no lock held |
+| 5 | The transaction of ERD §3.1: row lock scoped by `user_id` → `settings` share lock → rule → update | `404` if the row vanished since step 2; `409 CONFLICT` with exactly one detail; `200` | |
+
+### 3.2 The rule — `internal/booking.CancelCheck`
+
+A pure function, no HTTP and no SQL, tested without a database:
+
+```go
+// CancelCheck returns "" when the booking may be cancelled, else the one code that refuses it.
+func CancelCheck(status string, startsAt, now time.Time, cancelHours int) Code
+```
+
+| Order | Condition | Code |
+|---|---|---|
+| 1 | `status` is not `pending` or `confirmed` | `NOT_LIVE` |
+| 2 | `startsAt.Sub(now) < time.Duration(cancelHours) * time.Hour` | `CUTOFF_PASSED` |
+
+Strictly less: a start exactly `cancel_hours` away is accepted (SC-26). A start already past is always refused, as `CUTOFF_PASSED` for a `pending`/`confirmed` row. `now` is `bizclock`'s; `time.Now()` is not called anywhere in the path.
+
+### 3.3 Success
+
+`200`, `Cache-Control: no-store`, the record exactly as story 5 §3.4 shows it, with `status: "cancelled"` and a new `updated_at` (RFC 3339 with the spa's offset), read back from the `UPDATE … RETURNING` (no second query). Nothing else about the row changes (SC-34): a test compares every other column before and after.
+
+```json
+{
+  "id": "bk-1001", "reference": "ST-1001", "customer": "Linh Trần", "email": "linh@example.com",
+  "phone": "0905 000 000", "note": "", "treatment": "signature-lotus-facial", "minutes": 60,
+  "therapist": "lan-anh", "date": "2026-12-19", "start": "14:00", "end": "15:00", "price": 450000,
+  "status": "cancelled", "placed_at": "2026-12-16T10:04:18+07:00",
+  "updated_at": "2026-12-16T11:30:02+07:00", "_source": "owner"
+}
+```
+
+### 3.4 Every error this endpoint can answer
+
+| HTTP | `error.code` | `details[]` | Trigger |
+|---|---|---|---|
+| 401 | `UNAUTHENTICATED` | — | no session (SC-32) |
+| 403 | `PERMISSION_DENIED` | — | admin session (SC-33) |
+| 404 | `NOT_FOUND` | — | unknown id, or another customer's booking; identical bodies (SC-31) |
+| 400 | `MALFORMED_REQUEST` | `UNKNOWN_FIELD` for a query parameter | any body, any query parameter (SC-34) |
+| 409 | `CONFLICT` | `[{ "field": "status", "code": "NOT_LIVE" }]` | status is `cancelled`, `completed` or `no_show` (SC-30, SC-36's loser) |
+| 409 | `CONFLICT` | `[{ "field": "start", "code": "CUTOFF_PASSED" }]` | `pending`/`confirmed` and less than `cancel_hours` away (SC-27, SC-28) |
+| 500 | `INTERNAL` | — | a query or the update failed; the transaction is rolled back and nothing changes |
+| 503 | `UNAVAILABLE` | — | the database refused the connection |
+
+No `422` and no `429` exist here: there is no field to validate and no limit (A6). `message` of a `CUTOFF_PASSED` is display text only; the page shows its own words.
+
+### 3.5 Replay and concurrency
+
+A repeat of a successful cancel is `409 NOT_LIVE` and changes nothing. Two simultaneous cancels of one booking queue on the row lock: exactly one is `200`, the other `409 NOT_LIVE` (SC-36). The test starts two goroutines released together and asserts one 200, one 409, and `updated_at` set once.
+
+## 4. The customer's reads and refusals — what is proved here
+
+No handler is written for these (§1); the tests are.
+
+| Request | Answer | SC |
+|---|---|---|
+| `GET /v1/bookings` as a customer with 2 upcoming + 3 earlier rows, another customer holding 4 more | `200`, `total: 5`, only own rows; `Cache-Control: no-store` | 1, 2 |
+| the same with `?email=<other>` | `200`, still only own rows (the `email` filter is dropped for a customer) | 3 |
+| the same with `?customer=<other's name>` or `?q=<other's name>` | `200`, `items: []` — the filters only narrow the own rows | 3, 18 |
+| the same with `?user_id=<other's uuid>` | `422 VALIDATION_FAILED`, `UNKNOWN_FIELD` naming `user_id`; nothing of anyone's returned | 3, 18 |
+| `GET /v1/bookings` without a session | `401 UNAUTHENTICATED` | 4 |
+| `GET /v1/bookings?sort=-date&page=1&limit=100`, then `page=2`, for 130 own rows | 100 then 30 items, `total: 130`, answer's `limit: 100`, no row twice | 14 |
+| `GET /v1/bookings?limit=500` | answer's `limit` is `100` (merged §2.4) | 14 |
+| `GET /v1/bookings/{id}` — own | `200`, the record | 17 |
+| `GET /v1/bookings/{id}` — another's, and — unknown | `404 NOT_FOUND`, **byte-identical bodies** except `request_id` | 17, 18 |
+| `PUT /v1/bookings/{id}` and `DELETE /v1/bookings/{id}` as the owning customer, including `{"status":"cancelled"}` | `403 PERMISSION_DENIED`; the row is unchanged | 19 |
+| a booking cancelled through §3, then `GET /v1/availability` for its therapist and day | the start is `is_free: true`; a second customer's `POST /v1/bookings` for it is `201` | 23 |
+
+`user_id` is absent from every body above; a test marshals each and searches for the uuid.
+
+## 5. Frontend swap (one module)
+
+The UI's mock is `src/lib/mock/your-account-your-bookings-and-cancelling.ts`; its only importer is `src/lib/my-bookings.ts`. The swap:
+
+| Change | Detail |
+|---|---|
+| **New client** | `src/lib/your-account-your-bookings-and-cancelling.ts` (the repository's `src/lib/{story-slug}.ts` convention) exporting `PAGE_LIMIT = 100`, `ApiError`, `listBookingsPage(page)`, `getBooking(id)`, `cancelBooking(id)`. The mock's **`email` argument is removed from all three**: the session is the cookie. |
+| Calls | `GET {API}/v1/bookings?sort=-date&page={n}&limit=100`; `GET {API}/v1/bookings/{id}`; `POST {API}/v1/bookings/{id}/cancel` with **no body and no `Content-Type`** (A9). `{API}` is `VITE_API_URL` or `/api`; the cookie travels as it does for the session endpoints (`credentials: "same-origin"`, the default). Each call is bound to an `AbortController` of the effect, and a 15 s timeout. |
+| Error mapping (A2) | Not ok → read `{ error: { code, details } }`. For `409` the client sets `ApiError.code` to `details[0].code` (`NOT_LIVE` / `CUTOFF_PASSED`); for any other status it is `error.code`. A `fetch` that rejects (offline, refused, timeout), and `502`/`503`/`504`, become `ApiError(0, "UNAVAILABLE")`. `500` is `ApiError(500, "INTERNAL")`. A body that is not the envelope falls back to the status alone. |
+| `my-bookings.ts` | Imports the new client instead of the mock; drops its `email` parameter (`useMyBookings(initial?)`). The loop reads the answer's `limit` and stops at `items.length < limit` **or** when the count held reaches `total` (A3). In `cancel`, `INTERNAL` is treated like `UNAVAILABLE` → `"unreachable"` (the transaction rolled back; the page's "we could not reach the server, so nothing was cancelled" line is true for both). `401` is treated as signed out: the session module's refresh is called so the guard redirects to `/sign-in?next=/account`. `404` on the reread removes the card (already built). |
+| `pages/Account.tsx` | `AccountView` still gets `email` and `name` from the session **for display only**. A session with role `admin` renders the page without calling the hook (A5): the hook's data source is not started; the empty panel shows. The demo branch (`DEMO_GUEST`, `?demo=1`) reads nothing from the API: with no session the page redirects as for a guest; `useDemo` is left in place for other pages. |
+| Deleted | `src/lib/mock/your-account-your-bookings-and-cancelling.ts`. `collections().bookings` is no longer read by this page. |
+| Unchanged | `AccountBookingCard.tsx`, `AccountPastBookings.tsx`, `content.json`, `App.tsx`, `theme.css`, `index.css`. The booking record's TypeScript type (`Booking`) already holds every field of §3.3. |
+
+The client is covered by a unit test with a stub `fetch`: the three URLs, no body and no `Content-Type` on the cancel, the `409` mapping to `NOT_LIVE` and `CUTOFF_PASSED`, a rejected `fetch` to `UNAVAILABLE`, and the page loop (two pages for `total: 130`, `limit: 100`).
+
+## 6. Traceability
+
+| SC | Proved by |
+|---|---|
+| 1–3, 17, 18 | §4 list and by-id tests (store + HTTP) |
+| 4, 32 | HTTP test: no cookie on the list and on the cancel → `401` |
+| 5 | story 3's sign-out; the page calls it (UI) |
+| 6–13, 15, 16 | UI, already built; the swap must not change them |
+| 14 | §4 paging test + client loop test |
+| 19 | §4 `PUT`/`DELETE` test |
+| 20–22, 24, 25, 37 | UI against the real endpoint (browser run of the story) |
+| 23 | §4 availability-after-cancel test |
+| 26–28 | `CancelCheck` table test with `cancel_hours` 4 / 24 and the boundary (3:59, 4:00, 4:01), plus an HTTP test that changes `settings.cancel_hours` between two requests with no restart |
+| 29, 35 | client/hook test: `409 CUTOFF_PASSED` → reread → too-late line; rejected `fetch` → question stays open |
+| 30 | HTTP test: cancel of `cancelled`, `completed`, `no_show` → `409 NOT_LIVE`; the row unchanged |
+| 31 | HTTP test: customer B cancels A's booking → `404`, A's row unchanged, body equals the unknown-id body |
+| 33 | HTTP test: admin → `403`, also for an unknown id |
+| 34 | HTTP test: body `{}`, body `{"status":"x"}`, `?x=1` → `400`; a column-by-column comparison shows only `status` and `updated_at` changed |
+| 36 | the two-goroutine test of §3.5 |
+
+## 7. Migration plan
+
+None — see the ERD file §6. No file is added under `code/backend/migrations/`; reverting this story leaves the schema as story 5 left it.
+
+
+<!-- story 7: This week: the schedule from free times -->
+# Service design — This week: the schedule from free times (story 7, module `booking`)
+
+Requirement: BOOK-007 (reads BOOK-003). Tables: `docs/architecture/erd/this-week-the-schedule-from-free-times.md` (no schema change). Paths are written without `/api`; the edge strips it.
+
+This story builds **no endpoint**. The page reads two public endpoints that earlier stories own — `GET /v1/availability` (merged §3.9, built by story 5) and `GET /v1/therapists` (merged §3.5, built by story 2) — and the UI PR's mock is swapped for the first. It extends the merged contract and **uses it unchanged**: no endpoint, error code or `details[].code` is added. What it adds is what the page asks, what must hold for that exact request, the frontend swap, and the tests that prove BOOK-007 against the real endpoint.
+
+## 1. Endpoints this story uses
+
+| Endpoint | Auth | Owner | Used how |
+|---|---|---|---|
+| `GET /v1/availability?minutes=60&days=7` | none | story 5 | once per page load |
+| `GET /v1/therapists?limit=50` (through `useCollection("therapists", { pageSize: 50 })`) | none | story 2 | once per page load, as every other page does |
+| `GET /v1/bookings`, `GET /v1/settings` | — | — | **never called by this page** (SC-2) |
+
+## 2. Decisions made at this gate
+
+The UI PR (#21) mock, `src/lib/mock/this-week-the-schedule-from-free-times.ts`, was read here. It returns the merged §3.9 envelope field for field (`minutes`, `from`, `days`, `therapists[].therapist`, `days[].date`, `times[].start`, `times[].is_free`), and `src/lib/schedule.ts` maps it to `therapist → date → {start, free}`. That shape is sound and is kept; the swap is one function.
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| S1 | **The page's request is exactly `GET /v1/availability?minutes=60&days=7`.** No `from` (the server's today, `bizclock`), no `treatment`, no `therapist`. Without `treatment` the answer holds **every** therapist, an `away` one with `times: []` on every day (merged §3.9), which is how the page draws "Off" for Away (SC-7) with no second request and no `status` check in the browser. | Sending `treatment` to narrow: the page has none, and with it an `away` therapist would vanish from the answer instead of drawing "Off". Sending `therapist` per row: six requests for one table. |
+| S2 | **Off = the answer has that therapist-day and its `times` is empty** (`isOff`). A therapist or a day the answer does not contain is **not** off: it is unanswered and draws as for no records (hours, no times, no label). This is the whole behaviour of SC-17 (failed read) and of the first paint before the answer lands. | Treating a missing day as off: a failed read would stamp "Off" on every day of every therapist, which is false information, not an empty state. |
+| S3 | **One read per load, never refetched, never cached.** `useWeek()` requests on mount; the day picker (`?day=`) changes state only (SC-5). No `from` is sent, so a page left open past midnight keeps its first answer; the visitor's reload is the refresh (SC-13, SC-18). `Cache-Control: no-store` comes from the server (merged §2.1) and the client adds no `cache` option of its own. | Polling or refetching on focus: nobody asked, and each refetch is a full availability read on a public endpoint. |
+| S4 | **The request is public: `credentials: "omit"`.** The endpoint reads no session, so the page sends none; a signed-in and a signed-out visitor get byte-identical answers (SC-1). This is the one client in the project that omits the cookie, because it is the only one whose server side ignores it. | `credentials: "include"` as the booking client: sends the session cookie to an endpoint that must not depend on it, for no gain. |
+| S5 | **Every non-`200`, a body that is not JSON, a body without a `therapists` array and `fetch` throwing all reject** the client's promise, and `useWeek` turns a rejection into the empty week. There is no error state, no message and no retry (BOOK-007 failure "Upstream failure"). A `422` or a `400` cannot occur for this fixed query and is treated as any other failure if it ever does. | A failure banner: the design draws none and the story forbids new copy. A retry loop: hides a broken deploy behind spinning requests. |
+| S6 | **No new rate limit.** The merged contract limits writes and sign-in only; reads are not limited. This read costs three tiny queries (ERD A1). | A per-IP limit on a public, anonymous read the SRS wants every visitor to reach: it would 429 a spa's shared Wi-Fi. Revisit if the access log shows abuse. |
+| S7 | **The page's data requests are the therapists read and one availability read; shared chrome is not the page.** `SiteFooter` reads `categories` on every page. SC-2 is asserted as: no request to `/v1/bookings`, none to `/v1/settings`, exactly one to `/v1/availability`, exactly one to `/v1/therapists`. | Asserting "no other request at all": fails on the footer for a reason unrelated to this story. |
+| S9 | **Conflict with SC-9 / BOOK-007 AC-6, resolved in favour of the merged contract.** The story says that with Minh Thư's 14:00 booked, "15:00 is a link". With the seeded `buffer_minutes = 15` a 60-minute booking 14:00–15:00 makes 15:00 `TIME_TAKEN` (story 5 §6: 15:00 taken, 15:30 accepted), so the endpoint answers `is_free: false` for 15:00 and the page, which only draws `is_free`, strikes it through. The page does not change and the buffer rule does not bend: a time the page showed as a link that `POST /v1/bookings` then refuses with 409 is the exact defect BOOK-003 rule 3 forbids. Tests of SC-9 and SC-10 therefore use a start the buffer leaves free (16:00 after a 14:00 booking, or 15:00 in a fixture with `buffer_minutes = 0`); the page's behaviour (taken = struck, free = link to `/book?therapist=minh-thu&date=<day>&time=<HH:MM>`) is unchanged. | Making the page link a buffer-blocked time, or adding a "visible but unbookable" third state: a state the design does not draw and a link the Book page would have to refuse. |
+| S8 | **The client module is `src/lib/schedule.ts`, already named by the UI PR** (the repository's `src/lib/{story-slug}.ts` convention is not applied: the UI PR chose the page's name and the file holds the mapping and the helpers that `Schedule.tsx` and the tests import, which the swap would only strip a function from). | Renaming to the story slug: churn in an approved UI file with no reader benefit. |
+
+## 3. The request, exactly
+
+```
+GET /v1/availability?minutes=60&days=7
+Accept: application/json
+```
+
+Success (`200`, `Cache-Control: no-store`) is merged §3.9's envelope with `minutes: 60`, `days: 7`, `from` = the spa's today and `therapists[]` in team order, **every** therapist present, each with exactly seven `days[]` entries. The fields are the only ones that exist:
+
+| Field | Page uses it for |
+|---|---|
+| `therapists[].therapist` | joins to the therapists collection by `id` |
+| `…days[].date` | joins to the day picker's `YYYY-MM-DD` |
+| `…times[]` empty / non-empty | Off / working (S2) |
+| `…times[].start` | the hourly list (`toMinutes(start) % 60 === 0`); the link's `time` |
+| `…times[].is_free` | link or struck-through text |
+
+`from` and `minutes` and `days` are echoed and **not read** by the page. The page does not use the answer's `from` to build its days (S3 above and ERD T3).
+
+Errors a consumer can see are merged §3.9's, none reachable by this fixed query except:
+
+| HTTP | `error.code` | When | Page |
+|---|---|---|---|
+| 500 | `INTERNAL` | a query failed | empty week (S5) |
+| 503 | `UNAVAILABLE` | the database refused the connection | empty week (S5) |
+| 400 / 422 | `MALFORMED_REQUEST` / `VALIDATION_FAILED` | not reachable: the query is a constant | empty week (S5) |
+
+## 4. Frontend: what changes when the mock goes
+
+The pages, copy, tokens and layout are approved and **do not change**. The BE PR touches these frontend files and no others:
+
+| File | Change |
+|---|---|
+| `src/lib/schedule.ts` | `getAvailability(minutes, days)` stays the one function the hook calls, but is **defined here** instead of imported from the mock: `fetch(`${base}/v1/availability?minutes=${minutes}&days=${days}`, { credentials: "omit", headers: { Accept: "application/json" } })`, `base = (import.meta.env.VITE_API_URL ?? "/api")` with the trailing slash trimmed (the data module's base). It rejects per S5 (non-`ok`, not JSON, `therapists` not an array). `toWeek`, `useWeek`, `isOff`, `hourlyTimes` and the `AvailabilityAnswer` type are unchanged. `useWeek` keeps `track(...)` so the first-load hold waits for the answer, and gains an `AbortController` aborted on unmount in place of the `live` flag only if it stays simpler; the empty-week-on-failure behaviour is unchanged. |
+| `src/lib/mock/this-week-the-schedule-from-free-times.ts` | **deleted** (it imports `data/bookings.json` and `data/settings.json`, which the data story deletes). |
+| `src/test/schedule.test.ts` (new) | `toWeek`, `isOff`, `hourlyTimes` over a literal answer; `getAvailability` against a stubbed `fetch`: the URL is exactly `…/v1/availability?minutes=60&days=7`, one call, `credentials: "omit"`, a `500`, a non-JSON body, a body with no `therapists` and a thrown `fetch` each reject. |
+
+`src/lib/booking.ts` keeps every export: `src/test/booking.test.ts` still exercises `slotsFor`, `worksOn` and `nextDays`, and `Schedule.tsx` still imports `nextDays`. After this story nothing in `src/pages` calls `slotsFor` or `worksOn`; deleting them is a separate cleanup, not this PR. Nothing in `App.tsx`, `content.json`, `theme.css` or `index.css` changes (`/schedule` is mounted, `pages.schedule.*` is reused).
+
+Production builds make one availability request per load. In development React's StrictMode runs the mount effect twice, so the browser flows of SC-2 and SC-5 are run against the production build (`npm run build` served), not `vite dev`.
+
+## 5. Backend: what the BE PR adds
+
+No handler, route, table or migration. The BE PR adds **tests** to the availability handler's suite (story 5's `internal/server/availability_test.go` file or a sibling named `week_test.go`; neither base name is a collection name) and nothing else in `code/backend/`. They call the real handler against a migrated Postgres (`TEST_DATABASE_URL`) with the `bizclock` fixed to Wednesday 2026-12-16 and fixtures written as literals:
+
+| SC | Test |
+|---|---|
+| 1 | no cookie: `GET /v1/availability?minutes=60&days=7` → `200`, `Cache-Control: no-store`; the same request with an admin cookie and a customer cookie returns the **identical body** |
+| 3 | serialise the answer for a database holding a booking by "Linh Trần" with email, phone and a note: none of those strings, nor `bk-`, `ST-`, `pending`, `confirmed`, `price`, `status`, occurs; the top-level keys are exactly `minutes, from, days, therapists`; each therapist has exactly `therapist, days`; each day exactly `date, times`; each time exactly `start, is_free` |
+| 4 | `from` = `2026-12-16`, `days` = 7, `minutes` = 60 echoed; every therapist has exactly seven consecutive dates |
+| 6 | Lan Anh (Mon–Sat, 09:00–17:00, `days_off = {2026-12-24}`), `BUSINESS_NOW` on 2026-12-21 → `times` non-empty Mon 21 … Sat 26 except Thu 24 (`[]`), Sun 27 `[]` |
+| 7 | a therapist with `status = 'away'` is **present** with `times: []` on all seven days (not omitted) |
+| 8 | Minh Thư (13:00–21:00) on a working day: the starts at `:00` are 13:00 … 20:00 (the `:30` ones are there too, the page filters), none before 13:00 and none whose end passes 21:00 |
+| 9, 10, 18 | a live booking 14:00–15:00 of Minh Thư, `buffer_minutes = 15`: `14:00` and `15:00` are `is_free: false` (S9), `16:00` is `true`; with `buffer_minutes = 0`, `15:00` is `true`; after the booking becomes `cancelled`, `14:00` is `true` in the next read, with no other step |
+| 13 | the owner's `PUT /v1/therapists/minh-thu` with `shift_start: "14:00"` → the next read starts at 14:00 (no cache) |
+| 14 | `BUSINESS_NOW` 2026-12-16T15:00+07:00 with `lead_minutes = 120`: today's 16:00 is `false`, 17:00 is `true` |
+| 15 | every start of a therapist-day held by live bookings is `false` and the day still lists them (`times` non-empty) |
+| 17 | not a backend case (frontend, below) |
+
+**Hourly stays in the page, not the endpoint.** The `:30` starts are in the answer (merged §3.9 is one shape for both pages, story 5 B1); the page keeps the `% 60 === 0` filter (SC-8). Adding a server filter would give the endpoint a second parameter this contract does not have.
+
+## 6. Which acceptance criteria are proved where
+
+| SC | Proved by |
+|---|---|
+| 1, 3, 4, 6, 7, 8, 9, 13, 14, 15, 18 | the backend tests of §5 |
+| 2 | frontend test with a stubbed `fetch` recording calls while `Schedule` renders: no call whose path contains `/v1/bookings` or `/v1/settings`; exactly one to `/v1/availability?minutes=60&days=7`; exactly one to `/v1/therapists`; plus a browser flow at Verify against the production build |
+| 5, 10, 11, 12, 16 | the UI PR's page tests (day picker, `?day=`, link target, "Off", table hidden below 768px, tinted column), re-run unchanged against an availability fixture; the browser flow at Verify at 375 px and 1440 px |
+| 17 | frontend test: `fetch` rejecting and answering `500`: the page renders the seven days, each therapist and the shift hours, no times, no "Off", and no uncaught error (`window.onerror` and `unhandledrejection` stay silent) |
+| 1 (no redirect), 2, 3 (rendered markup) | browser flow at Verify, signed out: URL stays `/schedule`; the network log holds the two requests and `document.body.innerHTML` holds no `bk-`, `ST-`, email, phone or "pending"/"confirmed" |
+
+## 7. Where code lives
+
+| File | Contents |
+|---|---|
+| `code/frontend/src/lib/schedule.ts` | the client and mapping (§4) |
+| `code/frontend/src/test/schedule.test.ts` | §4 tests |
+| `code/backend/internal/server/week_test.go` (or the story 5 availability test file) | §5 tests |
+
+No `.env.example` change, no secret, no setup step at a provider.
+
+## 8. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| This story's BE and FE swap need story 5's `GET /v1/availability` merged; the order is story 5 BE, then this one. | orchestrator |
+| `GET /v1/availability` has no rate limit (S6). | none, revisit on evidence |
+| S9: story SC-9 and BOOK-007 AC-6 say 15:00 is a link after a 14:00 booking; with the 15-minute buffer it is taken. Test cases must use 16:00 (or a zero-buffer fixture). The SRS example should say 16:00. | Test (test cases), PM (SRS wording) |
+

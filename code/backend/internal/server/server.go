@@ -9,7 +9,11 @@ import (
 	"time"
 
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
+<<<<<<< refs/heads/feature/site-data-from-the-database-be
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
+=======
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/auth"
+>>>>>>> refs/heads/main
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -28,6 +32,7 @@ func WithAuthenticator(a principal.Authenticator) Option {
 
 // Handler is the whole API. Routes are written WITHOUT the /api prefix the
 // deployment puts in front of them: the proxy strips it.
+<<<<<<< refs/heads/feature/site-data-from-the-database-be
 func Handler(pool *pgxpool.Pool, opts ...Option) http.Handler {
 	o := options{auth: principal.Anonymous}
 	for _, opt := range opts {
@@ -37,10 +42,18 @@ func Handler(pool *pgxpool.Pool, opts ...Option) http.Handler {
 	routes(mux, pool)
 	// The log sits inside the mux's caller so it reads the route pattern the mux sets.
 	return apikit.RequestID(apikit.PathGuard(principal.Middleware(o.auth)(accessLog(mux))))
+=======
+func Handler(pool *pgxpool.Pool) http.Handler {
+	store := auth.NewStore(pool)
+	mux := http.NewServeMux()
+	routes(mux, pool, store)
+	return apikit.RequestID(apikit.PathGuard(store.Middleware(mux)))
+>>>>>>> refs/heads/main
 }
 
-func routes(mux *http.ServeMux, pool *pgxpool.Pool) {
+func routes(mux *http.ServeMux, pool *pgxpool.Pool, store *auth.Store) {
 	mux.Handle("GET /healthz", apikit.Health(pool.Ping))
+<<<<<<< refs/heads/feature/site-data-from-the-database-be
 	mountRecords(mux, pool)
 }
 
@@ -66,4 +79,7 @@ func accessLog(next http.Handler) http.Handler {
 			w.Header().Get(apikit.RequestIDHeader), r.Method, r.Pattern, rec.status,
 			time.Since(start).Milliseconds(), principal.Label(principal.From(r.Context())))
 	})
+=======
+	registerAuth(mux, store)
+>>>>>>> refs/heads/main
 }

@@ -940,3 +940,424 @@ Rollback order for the whole story is 4 → 3 → 2 → 1. Nothing here is irrev
 | Story 6 | `idx_bookings_*` and the registry's `Scope` hook (services file §3.3) |
 | Story 7 | nothing new; reads `therapists`, `settings` through the generic read |
 
+
+<!-- story 3: Owner sign-in: admin session and guarded management area -->
+# ERD extension — Owner sign-in: admin session and guarded management area
+
+Story: `docs/auth/stories/owner-sign-in-admin-session-and-guarded-management-area.md` · Requirements: AUTH-001, AUTH-002, AUTH-003, AUTH-004 (AUTH-009 as it applies to the shared sign-in endpoint).
+
+## 1. What this story adds to the schema
+
+The project ERD already defines every column, constraint and index this story needs: `users` (§3.1) and `sessions` (§3.2), plus `bookings.user_id` and `idx_bookings_user_id_starts_at` (§3, "Added by story 3"). **This story creates them; it does not change them.** They are not restated here. No table, column, index, constraint or enum value is added, changed or dropped relative to the project ERD, so the contract the other stories were built against stands.
+
+What this story *does* decide, because the project ERD left it to the implementer:
+
+| Point | Decision | Why |
+|---|---|---|
+| Constraint and index names | Exactly those in the project ERD (`uq_users_email`, `ck_users_email_lower`, `ck_users_name_length`, `ck_users_phone_length`, `ck_users_role`, `uq_sessions_token_hash`, `ck_sessions_token_hash_length`, `ck_sessions_expiry`, `idx_sessions_user_id`, `idx_sessions_expires_at`, `fk_sessions_user_id`, `fk_bookings_user_id`, `idx_bookings_user_id_starts_at`) | The store maps a unique violation to a conflict **by constraint name** (`uq_users_email` → `EMAIL_TAKEN` in the customer story); a renamed constraint would silently turn it into `INTERNAL`. |
+| `users.updated_at` | Default `now()` at insert; the application sets it on any later `UPDATE`. **No trigger.** | No endpoint in the product updates a user (no profile, no password change), so there is nothing to keep in step today; a trigger would be machinery for zero writers. |
+| `users.password_hash` | `internal/password.Hash` output (bcrypt, cost 12, `$2a$…`, 60 characters), stored as `text` | The package is the scaffold's; no column-length cap is needed. |
+| `sessions.token_hash` | SHA-256 of the **32 raw bytes** of the token (not of the base64 text). The cookie carries the token as unpadded base64url (43 characters). A cookie that does not decode to exactly 32 bytes is a guest without a query. | A malformed cookie never reaches the database; the hash input has one canonical form. |
+| `sessions.expires_at` | Written by the application as `now() + interval '14 days'` **in the same INSERT** (database clock), and read with `expires_at > now()`. | One clock for write and read; the CHECK `expires_at > created_at` then holds by construction. |
+| Roles at bootstrap | The owner's row is the only one the server creates from configuration, with the literal role `'admin'`. There is no `UPDATE users SET role` anywhere in the code. | AUTH-001 data rule: "a customer cannot become an admin through any endpoint". |
+| Email collision at bootstrap | If `ADMIN_EMAIL` is already the email of a **customer**, no admin is created and the start logs that (never promotes). | Promotion by configuration would turn a public sign-up into an owner by a typo in an environment value. The owner picks a different address. |
+
+## 2. Queries this story runs (all parameterised, hand-written pgx)
+
+| # | Statement | When | Index used |
+|---|---|---|---|
+| 1 | `INSERT INTO users (email, name, role, password_hash) SELECT $1, $2, 'admin', $3 WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin') ON CONFLICT ON CONSTRAINT uq_users_email DO NOTHING` — one statement, one row affected or zero | Owner bootstrap at every start (AUTH-001) | `uq_users_email`; the `NOT EXISTS` reads a table of a few hundred rows (no index, project ERD §3.1). The single statement is the guard against two replicas starting together: the unique index decides. |
+| 2 | `SELECT id, email, name, phone, role, password_hash FROM users WHERE email = $1` ($1 trimmed, lower-cased) | Every sign-in | `uq_users_email` |
+| 3 | `INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '14 days')` | Successful sign-in | `uq_sessions_token_hash` |
+| 4 | `SELECT u.id, u.email, u.name, u.phone, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()` | Every request that carries a cookie (the auth middleware) | `uq_sessions_token_hash` |
+| 5 | `DELETE FROM sessions WHERE token_hash = $1` | Sign-out | `uq_sessions_token_hash` |
+| 6 | `DELETE FROM sessions WHERE expires_at < now()` | At start (after bootstrap) and every hour while the process runs | `idx_sessions_expires_at` |
+
+The password hash is selected only by query 2 and only into the sign-in handler's local variable; queries 4 and the `/me` body never carry it.
+
+## 3. Privacy and retention
+
+Unchanged from the project ERD §7. This story stores one admin row with a name and an email. Nothing is logged except the request id and the outcome code; the start-up lines name only the **reason** the owner was or was not created (never the email's password, never the hash).
+
+## 4. Migration plan
+
+Files are `code/backend/migrations/<timestamp>_<name>.{up,down}.sql`; the timestamps are fixed by the data story's design so they sort after the catalog files. Both files run in one transaction each (`internal/migrate`); neither uses `CONCURRENTLY` because every table is created together with its indexes, empty.
+
+| # | File | Forward | Backward | Safe on a populated table? |
+|---|---|---|---|---|
+| 1 | `20261216091000_accounts` | `CREATE TABLE users`, `CREATE TABLE sessions`, with every constraint and index of project ERD §3.1/§3.2. `gen_random_uuid()` is built in (PG 13+; the project runs PG 16), so no extension. | `DROP TABLE sessions; DROP TABLE users;` (reverse dependency order). Must run **after** file 2's down, because `bookings.user_id` references `users`. | Forward: new tables, safe. Backward: **destroys every account and session**, including the owner's. It is a rollback of the whole auth story, not a routine step; the owner's row is recreated from `ADMIN_*` at the next start, customers' accounts are lost. Take a dump first if customers exist. |
+| 2 | `20261216091100_bookings_user` | Begins with `DO $$ BEGIN IF to_regclass('public.bookings') IS NULL THEN RAISE EXCEPTION 'bookings table is missing: the data story migrations must be applied first'; END IF; IF EXISTS (SELECT 1 FROM bookings) THEN RAISE EXCEPTION 'bookings is not empty'; END IF; END $$;` then `ALTER TABLE bookings ADD COLUMN user_id uuid NOT NULL, ADD CONSTRAINT fk_bookings_user_id FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT;` then `CREATE INDEX idx_bookings_user_id_starts_at ON bookings (user_id, starts_at DESC);` | `DROP INDEX idx_bookings_user_id_starts_at; ALTER TABLE bookings DROP CONSTRAINT fk_bookings_user_id, DROP COLUMN user_id;` | Forward: safe **only while `bookings` is empty**, which is guaranteed until the booking story ships (nothing can insert a booking: the owner cannot add one, customers have no endpoint). The guard turns a populated table into a loud failure instead of a half-applied `NOT NULL`. Backward: drops the link between every booking and its customer; refuse with rows is **not** added (the column is dropped losslessly for the bookings themselves, but their owner is lost — take a dump first). |
+
+**Ordering dependency.** File 2 needs `bookings`, created by the data story's `20261216090200_booking_table`. Both stories are on one plan and the data story is ahead (plan order 2 → 3), but if the backend PR for this story is started before that migration is on `main`, the Dev rebases on `main` first; the guard in file 2 fails with a readable message rather than a SQL error if they did not. The two tables of file 1 do not depend on the data story and may be tested alone.
+
+**Rollback order for this story**: 2 → 1. The project-wide order is the reverse of the file order.
+
+## 5. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| A `CUSTOMER_*` starting account (services §2.2) is **not** built by this story (its story file excludes it). The `users` insert is the same shape as query 1 with role `'customer'`; the booking story's backend adds it where its first test needs a customer. | TL, none |
+| No "end every session of a user" call is built; `idx_sessions_user_id` exists for the FK cascade and for it when a password change is ever built. | none |
+
+
+<!-- story 4: Customer sign-up and sign-in: accounts -->
+# ERD extension — Customer sign-up and sign-in: accounts
+
+Story: `docs/auth/stories/customer-sign-up-and-sign-in-accounts.md` · Requirements: AUTH-005, AUTH-006, AUTH-007, AUTH-008, AUTH-009.
+
+## 1. What this story adds to the schema
+
+**Nothing.** Every column the story reads or writes already exists in the project ERD, in the tables the owner sign-in story creates (`users`, `sessions`, §3.1 and §3.2 of the project ERD, migration 5 "accounts"). This story is an **application** story on top of them: one new insert path (`INSERT INTO users … role = 'customer'`) and the existing session insert. No table, column, index, constraint or enum value is added, changed or dropped.
+
+That was checked against the story's data, field by field:
+
+| Registration field | Column | Where it is enforced | Note |
+|---|---|---|---|
+| `name` (1–100 characters, trimmed) | `users.name` | handler (422) and `ck_users_name_length` (backstop) | stored trimmed |
+| `email` (3–254, trimmed, lower-cased) | `users.email` | handler (422) and `ck_users_email_lower` (backstop) | the unique index makes AUTH-005 AC-4 true under a race |
+| `phone` (optional, ≤ 30) | `users.phone` `NOT NULL DEFAULT ''` | handler (422) and `ck_users_phone_length` | absent and `""` both store `''` (SC-7): "not given" has one representation, so no nullable column and no `IS NULL` check in any reader |
+| `password` | `users.password_hash` | `internal/password.Hash` | the plain value is never stored or logged (SC-11) |
+| `role` sent by the browser | — | discarded | the insert names `'customer'` as a literal, never a request field (SC-8) |
+| session | `sessions` row (`token_hash`, `expires_at = now() + 14 days`) | created in the **same transaction** as the user | see §2 |
+
+No `ON DELETE` decisions are added: no new foreign key. The existing `sessions.user_id → users(id) ON DELETE CASCADE` is the only one touched.
+
+## 2. Write path (how the existing tables are used)
+
+| # | Statement | When | Index used |
+|---|---|---|---|
+| 1 | `INSERT INTO users (email, name, phone, role, password_hash) VALUES ($1,$2,$3,'customer',$4) RETURNING id, created_at` | registration, after the handler validated every field | `uq_users_email` decides a duplicate: SQLSTATE `23505` on that constraint → `409 EMAIL_TAKEN` |
+| 2 | `INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1,$2, now() + interval '14 days')` | the same transaction as #1 | `uq_sessions_token_hash` |
+| 3 | `SELECT id, email, name, phone, role, password_hash FROM users WHERE email = $1` | customer sign-in (shared endpoint, owner story) | `uq_users_email` |
+
+Decisions:
+
+- **No "select then insert" duplicate check.** The unique index is the only authority; a pre-check would still need the index for the race and adds a round trip. The store maps `23505` on `uq_users_email` to `EMAIL_TAKEN` and any other `23505` to `INTERNAL`.
+- **User and session are written in one transaction.** A registration that created an account but failed to create its session would leave the visitor with an account they believe was not made, and a second try would answer `EMAIL_TAKEN`. Rolling both back keeps "nothing is created" true for every failure.
+- **The password is hashed before the transaction opens**, so the hash's cost does not hold a connection or a lock.
+- **Email is lower-cased by the application** (`strings.ToLower` after trimming) before every comparison and insert; the database check only guards it. Sign-in lower-cases the same way, so `LINH@Example.com` finds `linh@example.com` (SC-21).
+- **No second normalisation of the password** (no Unicode NFC, no trimming). A Vietnamese password typed with a composed vs decomposed accent would hash differently across devices; browsers deliver composed text, so this is accepted rather than adding a dependency. Recorded in the services file as a known edge.
+
+## 3. Privacy and retention
+
+Unchanged from the project ERD §7: name, email, phone and the hash are stored per account; nothing is deleted by any screen. Nothing new is logged: registration logs the request id and the outcome code, never the email, name, phone or password.
+
+## 4. Migration plan
+
+| Step | Forward | Backward | Safe on a populated table? |
+|---|---|---|---|
+| — | **No migration file in this story.** `users`, `sessions` and their constraints and indexes come from the owner sign-in story's `…_accounts.up.sql` (project migration 5). | Nothing to undo here. Rolling this story back is a code revert; accounts it created stay valid rows of an existing table. | Yes — no DDL runs. |
+
+If the backend step discovers a missing constraint that registration needs, it must not edit migration 5 once merged: it adds a new numbered migration and tells TL. None is expected.
+
+
+<!-- story 5: Make a booking: bookings, free times and confirmation -->
+# ERD — Make a booking: bookings, free times and confirmation (story 5, module `booking`)
+
+Engine: PostgreSQL 16. Requirements: BOOK-001, BOOK-002 (rule 7), BOOK-003, BOOK-004, DATA-006, DATA-007. Service design: `docs/architecture/services/make-a-booking-bookings-free-times-and-confirmatio.md`.
+
+This story **adds no table, column, constraint, index, sequence or migration.** Everything it writes or reads already exists: `bookings`, `booking_number_seq`, `ex_bookings_therapist_no_overlap` and `idx_bookings_*` (story 2), `bookings.user_id` and `idx_bookings_user_id_starts_at` (story 3), `users`, `sessions` (story 3). What this file adds is what the earlier files left open: **how the one table customers write is written** — the statements, the locks, the isolation level, the indexes each query uses — and the decisions that fix them. It extends the merged ERD (§3.11, §3.12, §5, §7) and contradicts none of it.
+
+## 1. Preconditions (checked, not assumed)
+
+Dev's first step is to prove these against the migrated test database; a missing one is a blocker for the story that owns it, not something to patch here.
+
+| Object | Owner | Needed for |
+|---|---|---|
+| `bookings` with `user_id uuid NOT NULL` → `users(id)` RESTRICT, `fk_bookings_treatment`, `fk_bookings_therapist` RESTRICT | stories 2, 3 | the insert; FK-name mapping of `23503` |
+| `bookings.id DEFAULT 'bk-' \|\| nextval('booking_number_seq')`; `booking_number_seq START 1001` | story 2 | `bk-1001` / `ST-1001` |
+| `ck_bookings_times`, `_minutes`, `_status`, `_customer_length`, `_phone_length`, `_note_length`, `_email_length` | story 2 | backstop; a firing check maps to 422 with no field |
+| `idx_bookings_therapist_date_live` (partial, `status IN ('pending','confirmed','completed')`) | story 2 | availability read and the no-clash read |
+| `idx_bookings_user_id_starts_at (user_id, starts_at DESC)` | story 3 | the per-customer hourly count; a customer's one booking |
+| `ex_bookings_therapist_no_overlap` | story 2 (guarded by D4: present only when `btree_gist` was available) | backstop only |
+| `settings` row `spa`; `therapists`, `treatments` rows | story 2 | the rules |
+
+## 2. Decisions made at this gate
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| E1 | **No new index.** The hourly count is `WHERE user_id = $1 AND placed_at > …`: `idx_bookings_user_id_starts_at` narrows it to one customer's rows (tens at most), and `placed_at` is filtered from those. | `(user_id, placed_at DESC)`: a second index on a table that takes ~1,000 inserts a month to save a filter over a few dozen rows. |
+| E2 | **The 20-an-hour limit is counted in the database, not in `internal/ratelimit`.** The merged contract's §3.6 already defines it as "bookings *created* in the trailing hour (`placed_at`, any status); a refused or failed attempt does not count" — an in-memory counter would count attempts, reset on restart and be wrong with a second replica. The same statement runs twice: once before the body is read (the 429 position in the check order), once again inside the insert transaction under the customer lock (authoritative). | In-memory limiter: counts attempts (contradicts §3.6), resets on restart, and cannot be exact under concurrency. |
+| E3 | **Two advisory locks, always in this order: customer, then therapist.** Key = `hashtextextended('<kind>:<id>', 0)` as the `bigint` argument of `pg_advisory_xact_lock`, with `kind` ∈ `customer` (id = the user's uuid text) and `therapist` (id = the therapist's slug). A hash collision only serialises two unrelated requests; it can never admit a clash. Transaction-scoped, so a commit, a rollback or a dropped connection releases them. | One lock for everyone (serialises all bookings of the spa for no reason); therapist lock only (two tabs of one customer could pass the hourly count together); `SELECT … FOR UPDATE` on the therapist row (also blocks the owner's edit of that therapist for the length of every booking). |
+| E4 | **The booking transaction runs at `READ COMMITTED`** (pgx default) and the lock is its first statement. Every later statement then takes a new snapshot *after* the lock was won, so the live bookings it reads include everything the previous holder committed. At `REPEATABLE READ` the snapshot would be taken when the lock call starts, before the wait, and the second request would read stale rows. | `SERIALIZABLE` with retry: more machinery, same result; the advisory lock already is the serialisation point. |
+| E5 | **`settings`, the therapist and the treatment rows are read `FOR SHARE` in the transaction.** An owner edit of them waits for the few milliseconds of the booking, or lands before it and is seen — a booking is never priced or checked against a row that changes under it. The therapist is not row-locked `FOR UPDATE` (E3). | Plain reads: a treatment turned `draft` or repriced between check and insert would be booked at the old terms. |
+| E6 | **One `nextval` per booking, taken inside the insert statement**: `WITH n AS (SELECT nextval('booking_number_seq') AS n) INSERT … SELECT 'bk-' \|\| n, 'ST-' \|\| n, …`. A rollback leaves a gap in the numbers and never a repeat. Because the checks run (and fail) *before* the insert, a refused attempt takes no number: the gaps are only from a failed insert or a lost connection. | `id` from the column default plus a second `nextval` for `reference`: two numbers, `bk-1001` / `ST-1002`. |
+| E7 | **The availability read selects `therapist, starts_at, ends_at` of live bookings and nothing else.** No personal column and no `id`, `reference`, `price` or `status` is ever selected by that code path, so the privacy rule of BOOK-003 AC-2 holds by construction, not by filtering. | `SELECT *` then drop fields in Go: one careless line away from a leak. |
+| E8 | When the backstop constraint is absent (D4: `btree_gist` refused), the lock transaction is the only guard. The no-overlap predicate is therefore **also written as a query** (§3.3) and run by the owner's `PUT` and by the insert, so the application rule never depends on the constraint existing. | Trust the constraint: it may not exist on a shared database. |
+
+## 3. How `bookings` is written and read
+
+### 3.1 The insert (customer, `POST /v1/bookings`)
+
+One transaction, `READ COMMITTED`, 5 s statement timeout from the request context:
+
+| Step | Statement | Index / plan |
+|---|---|---|
+| 1 | `SELECT pg_advisory_xact_lock(hashtextextended('customer:' \|\| $1, 0))` | — |
+| 2 | Hourly count (§3.2). 20 rows → rollback, 429 | `idx_bookings_user_id_starts_at` |
+| 3 | `SELECT pg_advisory_xact_lock(hashtextextended('therapist:' \|\| $1, 0))` | — |
+| 4 | `SELECT … FROM settings WHERE id = 'spa' FOR SHARE`; the therapist row `FOR SHARE`; the treatment row `FOR SHARE` | primary keys |
+| 5 | Live bookings of the therapist around the day (§3.3) | `idx_bookings_therapist_date_live` |
+| 6 | The shared rule function (service design §4) decides; the first failing rule → rollback, 409 with its code | in memory |
+| 7 | The insert below | |
+| 8 | `COMMIT` | |
+
+```sql
+WITH n AS (SELECT nextval('booking_number_seq') AS n)
+INSERT INTO bookings (id, reference, user_id, customer, email, phone, note, treatment, minutes, therapist,
+                      date, start_time, end_time, starts_at, ends_at, price, status, placed_at, updated_at)
+SELECT 'bk-' || n, 'ST-' || n, $1, $2, $3, $4, $5, $6, $7, $8,
+       $9, $10, $11, $12, $13, $14, $15, $16, $17
+FROM n
+RETURNING id, reference, customer, email, phone, note, treatment, minutes, therapist,
+          date, start_time, end_time, price, status, placed_at, updated_at, source;
+```
+
+Where each column comes from — **never from the request unless it says so**:
+
+| Column | Value | Source |
+|---|---|---|
+| `user_id` | the session user's uuid | session (`auth.User.ID`) |
+| `email` | the session user's email (lower-case) | session |
+| `customer`, `phone`, `note` | trimmed; 1–80, 1–30, 0–300 characters | request |
+| `treatment`, `therapist`, `minutes`, `date`, `start_time` | as sent, after validation | request |
+| `end_time` | `start_time + minutes` | server |
+| `starts_at`, `ends_at` | the spa-local `date` + `start_time` read in `BUSINESS_TIMEZONE`, and `+ minutes` — computed **once, in Go, by `internal/bizclock`**, passed as `timestamptz` parameters | server |
+| `price` | the treatment's `price` when `minutes = treatments.minutes`, else `price_long` | server (the rule function has already refused any other length) |
+| `status` | `confirmed` when `settings.auto_confirm`, else `pending` | server |
+| `placed_at`, `updated_at` | `bizclock` now (one value for both) | server |
+| `position`, `source`, `created_at` | column defaults (`0`, `'owner'`, `now()`) | database |
+
+An error from the insert maps by SQLSTATE and constraint name: `23P01` (the exclusion constraint) → 409 `TIME_TAKEN`; `23503` on `fk_bookings_treatment` / `fk_bookings_therapist` (a record deleted in the instant between the 422 check and the insert) → 422 `UNKNOWN_REFERENCE` naming `treatment` / `therapist`; `23514` → 422 with no field; anything else → 500 `INTERNAL`.
+
+### 3.2 The hourly count
+
+```sql
+SELECT placed_at FROM bookings
+ WHERE user_id = $1 AND placed_at > $2::timestamptz - interval '1 hour'
+ ORDER BY placed_at DESC LIMIT 20;
+```
+
+`$2` is the `bizclock` instant. Twenty rows means the limit is reached; `Retry-After` is `ceil(rows[19].placed_at + 1 h − now)` seconds, at least 1 — the moment the oldest of the twenty leaves the hour. Cancelled bookings count (the SRS says "added", not "kept"). A refused or failed attempt inserted nothing, so it is never counted.
+
+### 3.3 Live bookings of a therapist (the hottest query)
+
+```sql
+SELECT starts_at, ends_at FROM bookings
+ WHERE therapist = $1 AND date BETWEEN $2::date - 1 AND $3::date + 1
+   AND status IN ('pending', 'confirmed', 'completed');
+```
+
+The predicate repeats the partial index's `WHERE` literally, so the planner can use `idx_bookings_therapist_date_live`. The day either side is read because a gap (up to 240 minutes) may reach across midnight. Availability uses the `ANY($1::text[])` form over the visible therapists and the whole range in **one** query; the insert and the owner's `PUT` use the one-therapist form with `AND id <> $4` when the booking being moved must not clash with itself.
+
+### 3.4 Reads of one booking and of the list (the generic layer, extended)
+
+| Read | Predicate added by the registry's `Scope` for the caller | Index |
+|---|---|---|
+| Admin: list or one | none | `idx_bookings_starts_at` (sort by day), primary key |
+| Customer: list or one | `AND user_id = $n` — the session's uuid, **never** a request value | `idx_bookings_user_id_starts_at`, primary key |
+| Guest | refused before any SQL (401) | — |
+
+A customer's `GET /v1/bookings/{id}` for someone else's id runs `WHERE id = $1 AND user_id = $2`, finds nothing and answers the same 404 as an unknown id: the two cases are indistinguishable in status, body and timing class (one indexed lookup each). `user_id` is never selected into a response.
+
+### 3.5 The owner's `PUT` (admin, generic layer)
+
+Runs in one transaction: take the therapist advisory lock for the **resulting** therapist (the one sent, else the stored one), then `SELECT … FOR UPDATE` the booking row, merge, then — only when the result is live (`pending`/`confirmed`/`completed`) and `therapist`, `date`, `start`, `minutes` or `status` changed — run §3.3 with `AND id <> $self` and refuse a plain overlap (no gap, no lead time, no shift: services §3.8) as 409 `TIME_TAKEN`. `date`, `start_time`, `end_time`, `starts_at` and `ends_at` are re-derived together by the same Go function the insert uses. Lock order is therapist lock, then row lock, in every code path, so the owner's edit and a customer's booking cannot deadlock. `price`, `reference`, `user_id` and `placed_at` are never in the `UPDATE`'s column list.
+
+## 4. Access patterns added or sharpened
+
+| # | Pattern | Frequency | Index |
+|---|---|---|---|
+| A1 | Settings + therapists (+ one treatment) + live bookings of the visible therapists for `days` days → the free-times answer | Every Book view and every refresh after a 409; This week once per load | `idx_bookings_therapist_date_live`; the other three are 1–14-row reads |
+| A2 | The insert transaction of §3.1 | ≤ ~35 a day at full load | as §3.1 |
+| A3 | One booking by id for its customer or an admin | Confirmation page, per visit | primary key (+ `user_id` predicate) |
+| A4 | The count behind the 429 | Every booking attempt (twice) | `idx_bookings_user_id_starts_at` |
+
+## 5. Privacy and retention
+
+- Personal columns (`customer`, `email`, `phone`, `note`) are written only by the customer's own `POST` and by the owner's `PUT`; they are read only through the scoped generic read (own rows, or admin). The availability path touches none of them (E7).
+- `user_id` identifies an account and is never serialised. The `email` on a booking is a snapshot (merged ERD §3.11); it is not updated when the account's email changes.
+- Retention is unchanged: bookings are kept for the owner's records (~12,000 a year); only the owner deletes one.
+- Logs carry the request id, route pattern, status, role and — for a refused booking — the 409 code; never the name, phone, email, note, or the body.
+
+## 6. Migration plan
+
+| Direction | What | Safe on a populated table |
+|---|---|---|
+| Forward | **None.** No file is added under `code/backend/migrations/`. | n/a |
+| Backward | **None.** Reverting this story's PRs leaves the schema exactly as story 3 left it; rows customers created stay valid. | Yes. |
+
+Not a migration, but a hand-off: story 2's registry treated `bookings` as "not served" (S1) and its test asserts `/v1/bookings…` answers 404. This story's BE PR removes that exemption and replaces the assertion (guest → 401; see the service design §5).
+
+## 7. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| `settings.days_ahead` may be set to 365 by the owner, while `GET /v1/availability` answers at most 62 days (merged §3.9). The Book page asks for `min(days_ahead + 1, 62)` days. Decision and cost in the service design §2 (B6). | PM — whether the owner's form should cap `days_ahead` at 60 |
+| `ex_bookings_therapist_no_overlap` exists only where `btree_gist` could be created (D4). The tests run on a database that has it; a deployment without it relies on E8. | none |
+
+
+<!-- story 6: Your account: your bookings and cancelling -->
+# ERD — Your account: your bookings and cancelling (story 6, module `booking`)
+
+Engine: PostgreSQL 16. Requirements: BOOK-005, BOOK-006, DATA-007 (as it applies to bookings). Service design: `docs/architecture/services/your-account-your-bookings-and-cancelling.md`.
+
+This story **adds no table, column, constraint, index, sequence or migration.** Cancelling is a status change on a row story 2 created (`bookings`), owned by an account story 3 created (`bookings.user_id`), written and read through the objects story 5 documented. What this file adds is how the one new write — the cancel — is written, which lock it takes, and which statements the customer's own list runs. It extends the merged ERD (§3.11, §5, §7) and story 5's ERD file (§3, §4) and contradicts neither.
+
+## 1. Preconditions (checked, not assumed)
+
+Dev's first step is to prove these against the migrated test database. A missing one is a blocker for the story that owns it, not something to patch here.
+
+| Object | Owner | Needed for |
+|---|---|---|
+| `bookings` with `user_id uuid NOT NULL` → `users(id)` RESTRICT, `ck_bookings_status`, `starts_at timestamptz NOT NULL` | stories 2, 3 | the cancel and the scoped reads |
+| `idx_bookings_user_id_starts_at (user_id, starts_at DESC)` | story 3 | the customer's list, its `total`, and the owner-scoped lookup |
+| `idx_bookings_therapist_date_live` (partial, `status IN ('pending','confirmed','completed')`) and `ex_bookings_therapist_no_overlap` (same `WHERE`) | story 2 | **why cancelling frees the time** (§3.3): a `cancelled` row is outside both, so it needs no other step |
+| `settings` row `spa` with `cancel_hours integer NOT NULL DEFAULT 4 CHECK (>= 0)` | story 2 | the cut-off |
+| The generic registry entry for `bookings` with its `Scope` hook (guest 401, customer own rows, admin all) | story 5 (B3) | `GET /v1/bookings`, `GET /v1/bookings/{id}` |
+
+## 2. Decisions made at this gate
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| C1 | **No new index.** The customer's list is `WHERE user_id = $1 ORDER BY date DESC, id LIMIT n OFFSET m` and its `total` is `count(*)` on the same predicate. `idx_bookings_user_id_starts_at` narrows both to one customer's rows (≈ 12,000 bookings a year over a few hundred customers: tens per customer, 130 in the test). The sort of that handful is done in memory. | `(user_id, date DESC, id)`: a second index on the table that grows, to avoid sorting a few dozen rows. Same reasoning as story 5's E1. |
+| C2 | **The cancel is one transaction at `READ COMMITTED` whose first statement is `SELECT … FOR UPDATE` of the booking row, scoped by `user_id`.** The row lock, not an advisory lock, is the serialisation point: two simultaneous cancels of one booking queue on the same row, the second one reads `cancelled` after the first commits and answers `NOT_LIVE` (SC-36). | An advisory lock on the customer (story 5's E3): it would also block that customer's `POST /v1/bookings` for the length of a cancel, for no gain, since the cancel touches one row. A bare `UPDATE … WHERE status IN (…)` with the rules in the `WHERE`: it cannot tell the caller *which* refusal (`NOT_LIVE` or `CUTOFF_PASSED`) without a second read. |
+| C3 | **The cancel takes no therapist lock.** It only ever *removes* a booking from the live set, so it cannot create an overlap and needs no no-clash read. Lock order stays safe: the owner's `PUT` takes therapist lock → row lock (story 5, §3.5), the insert takes customer lock → therapist lock, the cancel takes **row lock → `settings` share lock** and nothing else, so it can wait on no lock that anything holding the row lock waits for. | Taking the therapist lock "for symmetry": serialises a cancel behind someone else's slow booking for nothing. |
+| C4 | **`settings` is read `FOR SHARE` inside the transaction, after the row lock.** The owner changing `cancel_hours` waits for the few milliseconds of a cancel, or lands before it and is seen: a cancel is never judged against a value that changes under it (the same reason as story 5's E5; BOOK-005 AC-11 — no cache, no restart). | A plain read: allowed to see the old value for a cancel that started before the owner's commit. Harmless, but the shared lock costs nothing here and keeps the rule uniform with the insert. |
+| C5 | **"Now" and the cut-off compare as instants, in Go.** `now` is `bizclock`'s; `starts_at` is read as `timestamptz`; the rule is `starts_at.Sub(now) < cancel_hours × time.Hour` (§3.2). No SQL `now()` is used, so a test with a fake clock exercises the exact-boundary cases. | `starts_at - now() < make_interval(hours => …)` in SQL: the server clock instead of `bizclock`, untestable at the boundary. |
+| C6 | **The cancel changes exactly two columns, `status` and `updated_at`.** The `UPDATE`'s column list is these two, written out, never built from the request. | A generic "update from map" shared with the owner's `PUT`: the customer path would be one bug from changing a time. |
+| C7 | **A cancelled row is kept.** No row is deleted by a customer; `DELETE` stays admin-only. Cancelled rows still count toward story 5's hourly creation limit (`placed_at`, any status), and still block deleting a treatment or a therapist (`fk_bookings_*` RESTRICT) until the owner deletes them. | Deleting on cancel: loses the owner's record of the cancelled visit and the "Earlier visits" row the customer is shown. |
+
+## 3. How the cancel and the customer's reads are written
+
+### 3.1 The cancel transaction (`POST /v1/bookings/{id}/cancel`)
+
+Before the transaction: a **plain scoped existence read** (`SELECT 1 FROM bookings WHERE id = $1 AND user_id = $2`) decides the `404`, and the body is then checked for emptiness (service design §3.1). Both run **without holding the row lock**, so a slow client sending a body cannot hold a lock.
+
+| Step | Statement | Index / plan |
+|---|---|---|
+| 1 | `BEGIN` (`READ COMMITTED`, 5 s statement timeout from the request context) | — |
+| 2 | `SELECT status, starts_at FROM bookings WHERE id = $1 AND user_id = $2 FOR UPDATE` — no row (deleted by the owner in the instant since the existence read) → rollback, `404` | primary key |
+| 3 | `SELECT cancel_hours FROM settings WHERE id = 'spa' FOR SHARE` | primary key |
+| 4 | The rule function (service design §3.2) decides from `status`, `starts_at`, `cancel_hours`, `now`: `NOT_LIVE` or `CUTOFF_PASSED` → rollback, `409` | in memory |
+| 5 | The update below | primary key |
+| 6 | `COMMIT` | |
+
+```sql
+UPDATE bookings
+   SET status = 'cancelled', updated_at = $3
+ WHERE id = $1 AND user_id = $2
+RETURNING id, reference, customer, email, phone, note, treatment, minutes, therapist,
+          date, start_time, end_time, price, status, placed_at, updated_at, source;
+```
+
+`$3` is `bizclock`'s now. `user_id` appears in `WHERE` only; the returned column list is story 5's record list and never contains `user_id`, `starts_at`, `ends_at`, `position` or `created_at`. A failed statement rolls back and answers 500; a refused connection answers 503; nothing is saved either way (SC-35).
+
+### 3.2 The rule
+
+| Order | Test | Result |
+|---|---|---|
+| 1 | `status` not `pending`/`confirmed` | `NOT_LIVE` |
+| 2 | `starts_at − now < cancel_hours × 1 h` (strictly less; a start already in the past is always less, because `cancel_hours ≥ 0` — and with `cancel_hours = 0` a start exactly now is still allowed) | `CUTOFF_PASSED` |
+| — | otherwise | cancel |
+
+`NOT_LIVE` is checked first: a cancelled booking in the past answers `NOT_LIVE`, not a cut-off (SC-30). Worked values (`cancel_hours = 4`): 3 days away → ok (SC-20, SC-25); exactly 4 h 00 min → ok (SC-26); 3 h 59 min → `CUTOFF_PASSED` (SC-27); after the owner sets 24, 10 h away → `CUTOFF_PASSED` (SC-28).
+
+### 3.3 Why the time is free at once (SC-23)
+
+Both the availability read (story 5 §3.3) and the exclusion constraint are restricted to `status IN ('pending','confirmed','completed')`. The row leaves that set in the cancel's own commit, so the next availability read, and the next `POST /v1/bookings` of anyone, sees the slot free with no further step. There is no cache to clear (`no-store`, merged §2.1).
+
+### 3.4 The customer's reads (story 5's generic layer; proved here)
+
+| Read | Statement | Index |
+|---|---|---|
+| `GET /v1/bookings?page&limit&sort=-date` | `SELECT <record columns> FROM bookings WHERE user_id = $1 [AND <filters>] ORDER BY date DESC, id LIMIT $2 OFFSET $3`; `SELECT count(*) …` same predicate | `idx_bookings_user_id_starts_at` |
+| `GET /v1/bookings/{id}` | `… WHERE id = $1 AND user_id = $2` — another's id and an unknown id are the same "no row", the same 404 (SC-17) | primary key |
+
+`$1` is the session's user uuid. The `email` filter is dropped for a customer before the query is built (merged §3.5.4); `customer`, `phone` and `q` are added **after** the `user_id` predicate with `AND`, so they can only narrow it.
+
+## 4. Access patterns added
+
+| # | Pattern | Frequency | Index |
+|---|---|---|---|
+| A1 | The signed-in customer's whole list, page after page (`/account` load) | once per visit, 1–2 requests for almost everybody | `idx_bookings_user_id_starts_at` |
+| A2 | One booking for its customer (confirmation page, refresh after a refused cancel) | per visit | primary key |
+| A3 | The cancel transaction of §3.1 | a few a day | primary key (twice) + `settings` |
+
+## 5. Privacy and retention
+
+- Nothing is stored that was not stored before. A cancel writes no personal data and logs the request id, route pattern, status, role and, for a refused cancel, the 409 code — never the booking's name, phone, email or note.
+- `user_id` is never serialised. Another customer's booking and an unknown id are indistinguishable by status, body and timing class (one indexed lookup each).
+- Retention is unchanged (story 5 §5): cancelled rows are kept until the owner deletes them.
+
+## 6. Migration plan
+
+| Direction | What | Safe on a populated table |
+|---|---|---|
+| Forward | **None.** No file is added under `code/backend/migrations/`. | n/a |
+| Backward | **None.** Reverting this story's PRs leaves the schema exactly as story 5 left it. Bookings already `cancelled` stay valid (`ck_bookings_status` allows them). | Yes. |
+
+## 7. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| The BE of this story needs story 5's registry entry for `bookings` (B3). If story 5's BE PR is not merged when this one starts, Dev rebases on it; this story never re-implements `Scope`. | Dev / orchestrator order |
+
+
+<!-- story 7: This week: the schedule from free times -->
+# ERD — This week: the schedule from free times (story 7, module `booking`)
+
+Engine: PostgreSQL 16. Requirement: BOOK-007 (reads BOOK-003). Service design: `docs/architecture/services/this-week-the-schedule-from-free-times.md`.
+
+This story **adds no table, column, constraint, index, sequence or migration.** The page is read-only and public. It reads two things that earlier stories already store and serve: the `therapists` rows (merged ERD §3.3, served by the generic collection read of story 2) and the free/taken times that `GET /v1/availability` derives from `settings`, `therapists` and the live `bookings` (story 5). What this file adds is the read pattern this page puts on those tables, and the privacy and freshness properties that follow.
+
+## 1. Preconditions (checked, not assumed)
+
+Dev proves these against the migrated test database before writing a test of this story. A missing one is a blocker for the story that owns it; this story never patches it.
+
+| Object | Owner | Needed for |
+|---|---|---|
+| `therapists` with `status`, `days`, `days_off`, `shift_start`, `shift_end`, `position` | story 2 | the shift hours the page draws and the "off" decision inside availability |
+| `settings` row `spa` (`open`, `close`, `slot_step`, `buffer_minutes`, `lead_minutes`, `days_ahead`) | story 2 | the offered starts and `is_free` |
+| `bookings` with `idx_bookings_therapist_date_live` (partial, `status IN ('pending','confirmed','completed')`) | story 2 | the one live-bookings query of the availability read |
+| `GET /v1/availability` and `internal/booking.Offered` / `Evaluate` | story 5 (BE) | the whole answer. **This story's BE cannot start until story 5's BE PR is merged.** |
+
+## 2. Decisions made at this gate
+
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| T1 | **No schema change, no new index.** One availability read of this page is `settings` (1 row) + `therapists` (≤ 6 rows) + one `bookings` range query for 8 days (`date BETWEEN from − 1 AND from + 7`, `therapist = ANY($1)`, live statuses) on `idx_bookings_therapist_date_live`. The range holds at most six therapists × eight days of live bookings: tens of rows. | A `week_free_times` view or table: a second copy of what a booking row says, to be kept in step with every insert, cancel and owner edit. A cache table would also break "the next load shows it" (BOOK-007 AC-11, SC-18). |
+| T2 | **"Off" is decided from the availability answer (empty `times`), never repeated from the therapist row.** The answer is empty for a therapist who is `away`, does not work that weekday or has the day off, all three decided by `internal/booking.Offered` (story 5 §6), so the rule exists once. The shift hours drawn in the table come from the therapist record, which the page already reads. | Re-deriving "works that day" in TypeScript (`worksOn`): a second copy of the rule that drifts from Go the first time the owner adds a rule. |
+| T3 | **The week is one request: `GET /v1/availability?minutes=60&days=7`** with no `from`, `treatment` or `therapist`. The server's today (`bizclock`) is day one; the page's seven days come from the browser's `businessNow()` on the site's own time zone (`Asia/Ho_Chi_Minh`, the same zone as the default `BUSINESS_TIMEZONE`). A date the browser lists and the answer does not (only possible when the two zones are configured differently) draws as "no times, not off" and never as a wrong time. | Sending `from=<browser today>`: the day picker would then be right by construction but the server's lead-time and window rules would be judged against a day the server did not choose; the story's contract is `from` omitted. |
+| T4 | **No page-specific privacy filter.** The availability code path selects `therapist, starts_at, ends_at` of live bookings and nothing else (story 5, ERD E7), so no booking id, reference, name, email, phone, note, price or status can reach this page by construction. This story adds a test, not a mechanism (service design §5). | Filtering the fields in a handler after a `SELECT *`: one careless line from a leak. |
+| T5 | **No cache, no stored result.** `Cache-Control: no-store` on the answer (merged §2.1) and no server-side memoisation: a booking, a cancel (`status = 'cancelled'` leaves the live set in its own commit) or an owner edit of a shift or day off is seen at the next load. | A short TTL cache of the week: it would serve a taken time as free for as long as the TTL, and the next `POST /v1/bookings` would answer `409 TIME_TAKEN` to a visitor who clicked through from this page. |
+
+## 3. Access pattern added
+
+| # | Pattern | Frequency | Index / plan |
+|---|---|---|---|
+| A1 | Availability for all therapists, 60 minutes, 7 days (this page) | once per `/schedule` load, public; a few hundred a day | `settings` and `therapists` by primary key / seq scan of ≤ 6 rows; bookings: `idx_bookings_therapist_date_live` (partial) |
+| A2 | The `therapists` collection, `limit=50` (the page's other read) | once per load | seq scan of ≤ 6 rows, `ORDER BY position, id` (story 2) |
+
+Both are fixed-size reads: the answer is at most 6 × 7 × 23 ≈ 970 start entries (≈ 40 KB before compression, a fifth of the Book page's 31-day read). No unbounded list, no N+1: the live bookings are read in one query for all therapists and the whole range.
+
+## 4. Privacy and retention
+
+- Nothing new is stored, logged or sent. The page's two requests carry no cookie the server needs and no identity; the availability answer holds therapist ids, dates, `HH:MM` starts and `is_free` only (merged §3.9, BOOK-003 AC-2).
+- The therapists collection is public by merged §3.5 (`days_off` and shifts are business hours, not personal data).
+- A request log line for `GET /v1/availability` holds the request id, route pattern, status and duration; the query string (`minutes`, `days`) is not personal.
+
+## 5. Migration plan
+
+| Direction | What | Safe on a populated table |
+|---|---|---|
+| Forward | **None.** No file is added under `code/backend/migrations/`. | n/a |
+| Backward | **None.** Reverting this story's PRs restores the page's browser-side computation and leaves the schema exactly as story 5 left it. | Yes. |
+
+## 6. Open points (none blocking)
+
+| Point | Owner |
+|---|---|
+| The BE of this story starts only after story 5's BE is merged (availability). If it is not, Dev rebases on it; this story never re-implements availability. | Dev / orchestrator order |
+| If the owner sets `slot_step` to something that does not hit the hour (45 minutes), the "hourly" list shows only the starts that fall on the hour; BOOK-007 says hourly and the page is not changed to guess otherwise. | none |
+
