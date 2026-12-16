@@ -1,4 +1,16 @@
 {
+  "_invented": [
+    "policies",
+    "home.story",
+    "home.detail",
+    "pages.about.story",
+    "pages.about.frame_title",
+    "pages.pricing.note",
+    "pages.signin.perk_cancel",
+    "pages.booking.email_line",
+    "pages.contact.form_line",
+    "pages.treatments.band_line"
+  ],
   "book": {
     "minutes": "min",
     "more_days": "Show more days",
@@ -485,6 +497,81 @@
       "sort_low": "Price, low to high",
       "sort_popular": "Most booked first",
       "title": "Treatments"
+    }
+  },
+  "policies": {
+    "cancellation": {
+      "description": "How late you can cancel a booking at Sen Trắng Spa, and what to do inside that time.",
+      "sections": [
+        {
+          "body": "Sign in, open Your account and press Cancel on the booking. You can do this until four hours before your start time, and it costs nothing.",
+          "heading": "Cancel online"
+        },
+        {
+          "body": "Online cancelling closes four hours before the start. After that, please call or message us on Zalo. We will move or cancel the booking if we can fill the time.",
+          "heading": "Inside four hours"
+        },
+        {
+          "body": "A guest who does not arrive and has not told us may be asked to cancel online before booking again. Nothing is ever charged to you in advance, because nothing is paid online.",
+          "heading": "If you cannot come"
+        },
+        {
+          "body": "If a therapist is ill we will call you, offer another therapist or another time, and cancel the booking for you if neither suits.",
+          "heading": "If we cancel"
+        },
+        {
+          "body": "We keep your time for 15 minutes. After that the treatment is shortened so the next guest is not kept waiting, and the price stays the same.",
+          "heading": "Being late"
+        }
+      ],
+      "title": "Cancelling a booking",
+      "updated": "Last updated 1 December 2026"
+    },
+    "privacy": {
+      "description": "What Sen Trắng Spa keeps when you book or send a message, and why.",
+      "sections": [
+        {
+          "body": "Your name, your email address and your phone number when you make an account or a booking, and a note if you write one. When you send us a message, we keep the message and how to reply.",
+          "heading": "What we keep"
+        },
+        {
+          "body": "To hold your time, to tell you if something changes, and to show you your own bookings. We do not use it for anything else and we do not sell it.",
+          "heading": "Why"
+        },
+        {
+          "body": "The owner, the admins and the therapist you booked. Nobody else.",
+          "heading": "Who sees it"
+        },
+        {
+          "body": "Ask by email or phone and we will show you what we hold, correct it or delete it. Cancelled bookings are kept for our records without your note.",
+          "heading": "Looking, changing, deleting"
+        }
+      ],
+      "title": "Privacy",
+      "updated": "Last updated 1 December 2026"
+    },
+    "terms": {
+      "description": "The terms a booking at Sen Trắng Spa is made on.",
+      "sections": [
+        {
+          "body": "A booking holds one therapist for the length of one treatment, plus a short gap for the room. It is confirmed when you press Confirm booking and is shown in your account.",
+          "heading": "A booking"
+        },
+        {
+          "body": "Prices are in Vietnamese dong, for one guest, and are the ones shown when you book. You pay at the spa, after your treatment.",
+          "heading": "Prices"
+        },
+        {
+          "body": "Tell us before you start if you are pregnant, have a skin condition, an allergy or an injury. We may change or decline a treatment to keep you safe.",
+          "heading": "Health"
+        },
+        {
+          "body": "If the therapist you chose is unavailable we will offer another or move your time, and you may cancel at no cost.",
+          "heading": "Therapists"
+        }
+      ],
+      "title": "Terms of booking",
+      "updated": "Last updated 1 December 2026"
     }
   },
   "site": {
