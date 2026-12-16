@@ -12,6 +12,7 @@
         { "key": "minutes_long", "label": "Longer length (minutes)", "type": "number", "section": "Basics", "hint": "90 where a longer version is offered; 0 where not." },
         { "key": "price_long", "label": "Price for the longer length", "type": "price", "currency": "VND", "section": "Basics" },
         { "key": "popular", "label": "A favourite", "type": "bool", "section": "Basics", "hint": "Shown on the home page; the first two lead the hero." },
+        { "key": "tint", "label": "Tile colour", "type": "number", "hidden": true },
         { "key": "status", "label": "Status", "type": "text", "options": [["draft", "Draft"], ["live", "Bookable"]], "section": "Basics" },
         { "key": "description", "label": "Description", "type": "longtext", "section": "Details", "max": 600 },
         { "key": "steps", "label": "Steps", "type": "list", "section": "Details", "hint": "One step per line, written Title: what happens." },
