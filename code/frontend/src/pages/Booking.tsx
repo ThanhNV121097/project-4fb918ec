@@ -2,8 +2,8 @@ import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { T, useContent, useList } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection, useRecord } from "../data";
-import { useSession } from "../lib/session";
-import { useBooking } from "../lib/mock/make-a-booking-bookings-free-times-and-confirmatio";
+import { useSession, useSessionReady } from "../lib/session";
+import { useBooking } from "../lib/make-a-booking-bookings-free-times-and-confirmatio";
 import { useDemo } from "../lib/demo";
 import { formatDate } from "../lib/format";
 import { clock, dayParts } from "../lib/clock";
@@ -31,13 +31,15 @@ export default function Booking() {
   const { id } = useParams();
   const here = useLocation();
   const session = useSession();
+  const ready = useSessionReady();
   const demo = useDemo();
   const { booking: b, loading } = useBooking(id, session, demo);
   const { item: t } = useRecord<Treatment>("treatments", b?.treatment);
   const { item: p } = useRecord<Therapist>("therapists", b?.therapist);
   const kinds = useCollection<Category>("categories", { pageSize: 12 }).items;
   usePageMeta("pages.booking.title", "pages.booking.description");
-  if (!session && !demo) return <Navigate to={`/sign-in?next=${encodeURIComponent(here.pathname)}`} replace />;
+  // On a reload the session is not known yet: wait for it rather than send a signed-in guest to the door.
+  if (!session && !demo) return ready ? <Navigate to={`/sign-in?next=${encodeURIComponent(here.pathname)}`} replace /> : null;
   if (loading) return null;
   if (!b) return <Missing />;
   return (
