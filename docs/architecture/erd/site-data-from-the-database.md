@@ -280,7 +280,7 @@ Files are `code/backend/migrations/<timestamp>_<name>.{up,down}.sql`, applied in
 |---|---|---|---|---|
 | 1 | `20261216090000_helpers` | `btree_gist` (guarded, D4); `fold_text`; `booking_number_seq` | `DROP SEQUENCE booking_number_seq; DROP FUNCTION fold_text(text)`. The extension stays (D4). | Forward: additive, safe. Backward: refuses if a later file's table still defaults to the sequence — run it after the later `down` files. |
 | 2 | `20261216090100_catalog` | `categories`, `treatments`, `therapists`, `reviews`, `plans`, `gallery`, `faqs`, `settings` — every constraint, FK and index of §4 | `DROP TABLE` in reverse order: `settings`, `faqs`, `gallery`, `plans`, `reviews`, `therapists`, `treatments`, `categories` | Forward: new tables, safe. Backward: destroys the owner's data in those tables — a rollback of this story is a deliberate loss of every record the owner has entered; take a dump first. |
-| 3 | `20261216090200_booking_table` | `bookings` (§4.9), its indexes, and the guarded exclusion constraint | `DROP TABLE bookings` | Forward: new table, safe. Backward: loses bookings if story 5 has run; refuse to run it with rows (`DO` block raising an exception when `bookings` is not empty). The file name avoids the collection's own name (D8's guard on seeding files). |
+| 3 | `20261216090200_booking_table` | `bookings` (§4.9), its indexes, and the guarded exclusion constraint | `DROP TABLE bookings` | Forward: new table, safe. Backward: loses bookings if story 5 has run; refuse to run it with rows (`DO` block raising an exception when `bookings` is not empty). The file name avoids the collection's own name, because `open_pr` refuses a file under `code/backend/` named after a collection visitors fill. |
 | 4 | `20261216090300_seed_catalog` | §5, `INSERT … ON CONFLICT (id) DO NOTHING` | `DELETE FROM <table> WHERE id IN (<exactly the seeded ids>)` in the reverse order of the seed (`reviews`, `plans`, `gallery`, `faqs`, `settings`, `therapists`, `treatments`, `categories`) | Forward: runs once; safe on a populated table (`DO NOTHING`). Backward: deletes only seeded ids, so owner-added records stay; a seeded treatment or therapist with a booking raises the RESTRICT error — expected, and the owner's choice to resolve. |
 
 Rollback order for the whole story is 4 → 3 → 2 → 1. Nothing here is irreversible; the one lossy step is stated in row 2.
@@ -297,7 +297,7 @@ Rollback order for the whole story is 4 → 3 → 2 → 1. Nothing here is irrev
 
 | To | What this story leaves them |
 |---|---|
-| Story 3 | `bookings` without `user_id`; the `principal.Authenticator` seam (services file §3) to implement; table `users` is theirs |
+| Story 3 | `bookings` without `user_id`; the `principal.Authenticator` seam (services file §3.2) to implement; table `users` is theirs |
 | Story 5 | `bookings`, `booking_number_seq`, `fk_bookings_*`, `ex_bookings_therapist_no_overlap` (if the extension exists), the registry (`Collection` type) to which they add the `bookings` entry with its `Private` fields |
-| Story 6 | `idx_bookings_*` and the registry's scoped-read hook (services file §3.4) |
+| Story 6 | `idx_bookings_*` and the registry's `Scope` hook (services file §3.3) |
 | Story 7 | nothing new; reads `therapists`, `settings` through the generic read |
