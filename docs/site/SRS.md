@@ -509,7 +509,7 @@ Behaviour:
 ## 7. Dependencies and assumptions
 
 - **Depends on:** `data` for the records every page reads (treatments, categories, therapists, plans, reviews, gallery, faqs, settings); `auth` for the session that decides the header's account link.
-- **Assumption:** the message form's field limits (name 80, reply 120, treatment 200, message 2000) are the scaffold's; they stand unless the owner asks otherwise.
+- **Assumption:** the message form's field limits (name 100, reply 254, treatment 200, message 2000) are the scaffold's; they stand unless the owner asks otherwise.
 - **Assumption:** the message field is not required by the form as designed (name and reply details are); a message-less submission is delivered with the other details.
 
 | Open question | Proposed default | Who decides |
