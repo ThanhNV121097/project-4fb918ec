@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection } from "../data";
-import { submitBooking, useBusy, type Guest } from "../lib/mock/make-a-booking-bookings-free-times-and-confirmatio";
+import { submitBooking, useAvailability, type Guest } from "../lib/make-a-booking-bookings-free-times-and-confirmatio";
 import { useSession, type Session } from "../lib/session";
 import { useDemo } from "../lib/demo";
-import { businessNow, formatPrice } from "../lib/format";
+import { formatPrice } from "../lib/format";
 import { MAX_LENGTH } from "../lib/forms";
-import { resolve, type Choice } from "../lib/selection";
+import { chosen, resolve, type Choice } from "../lib/selection";
 import { initialOf, lengthsOf, shortName, type Category, type Settings, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
 import BookingSummary from "../components/BookingSummary";
@@ -68,8 +68,9 @@ export default function Book() {
   const treatments = useCollection<Treatment>("treatments", { where: { status: "live" }, pageSize: 100 }).items;
   const kinds = useCollection<Category>("categories", { pageSize: 12 }).items;
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
-  const busy = useBusy();
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
+  const want = chosen(params, treatments);
+  const times = useAvailability(want.treatment?.id, want.minutes);
   const [guest, setGuest] = useState<Guest>({ name: session?.name ?? "", phone: "", note: "" });
   const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
@@ -82,17 +83,16 @@ export default function Book() {
     setGuest((g) => (g.name ? g : { ...g, name: session?.name ?? "" }));
   }, [session]);
 
-  const now = businessNow();
-  const c = resolve({ params, treatments, team, bookings: busy, settings, now });
+  const c = resolve({ params, treatments, team, availability: times.data });
   const next = `${here.pathname}${here.search}`;
   const admin = session?.role === "admin";
   const ready = Boolean(c.assigned && guest.name.trim() && guest.phone.trim());
 
   async function confirm() {
-    if (!c.assigned || !settings || admin) return;
+    if (!c.assigned || admin) return;
     setSaving(true);
     setProblem(null);
-    const outcome = await submitBooking({ choice: c, guest, session, settings });
+    const outcome = await submitBooking({ choice: c, guest, session });
     if (outcome.kind === "saved") {
       navigate(`/booking/${outcome.id}`);
       return;
@@ -108,7 +108,7 @@ export default function Book() {
         <ol className="min-w-0">
           <TreatmentStep treatments={treatments} kinds={kinds} c={c} patch={patch} />
           <TherapistStep c={c} patch={patch} />
-          <TimeStep c={c} patch={patch} />
+          <TimeStep c={c} patch={patch} loading={times.loading} />
           <YouStep session={session} next={next} guest={guest} setGuest={setGuest} />
         </ol>
         <aside className="lg:sticky lg:top-6 lg:mt-8 lg:self-start" aria-label="Your booking">
@@ -236,13 +236,13 @@ function TherapistStep({ c, patch }: { c: Choice; patch: Patch }) {
   );
 }
 
-function TimeStep({ c, patch }: { c: Choice; patch: Patch }) {
+function TimeStep({ c, patch, loading }: { c: Choice; patch: Patch; loading: boolean }) {
   return (
     <StepRow n={3} title={useContent("pages.book.step_time")} done={c.date && c.start ? <span className="tabular-nums">{c.date} · {c.start}</span> : null}>
       {!c.treatment ? <T k="pages.book.first_treatment" as="p" className="text-sm text-ink-soft" /> : (
         <div className="flex flex-col gap-6">
           <DayPicker days={c.days} free={c.free} value={c.date} onChange={(d) => patch({ date: d, time: "" })} />
-          {c.date ? <TimePicker slots={c.slots} value={c.start} onChange={(tm) => patch({ date: c.date, time: tm })} /> : <T k="pages.book.no_days" as="p" className="text-sm text-ink" />}
+          {c.date ? <TimePicker slots={c.slots} value={c.start} onChange={(tm) => patch({ date: c.date, time: tm })} /> : loading ? null : <T k="pages.book.no_days" as="p" className="text-sm text-ink" />}
         </div>
       )}
     </StepRow>
