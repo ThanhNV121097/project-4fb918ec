@@ -5,7 +5,7 @@ import { useCollection, useRecord } from "../data";
 import { useSession } from "../lib/session";
 import { useDemo } from "../lib/demo";
 import { formatDate } from "../lib/format";
-import { clock } from "../lib/clock";
+import { clock, dayParts } from "../lib/clock";
 import { shortName, type Booking as Record_, type Category, type Settings, type Therapist, type Treatment } from "../lib/spa";
 import AccentButton from "../components/AccentButton";
 import AfterLaunch from "../components/AfterLaunch";
@@ -14,6 +14,7 @@ import BookingSummary from "../components/BookingSummary";
 import Icon from "../components/Icon";
 import MapEmbed from "../components/MapEmbed";
 import SocialIcon from "../components/SocialIcon";
+import { tintOf } from "../components/TreatmentCard";
 import SplitHeading from "../motion/SplitHeading";
 
 /** Where in the four steps a booking is: -1 when it is not on that road at all. */
@@ -39,8 +40,9 @@ export default function Booking() {
   if (!b) return <Missing />;
   return (
     <div className="pb-8">
-      <div className="lg:grid lg:grid-cols-[1fr_28rem] lg:items-end lg:gap-16">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_11rem_24rem] lg:items-end lg:gap-12">
         <Answer b={b} />
+        <DayTile date={b.date} tint={tintOf(b.treatment, t?.tint)} />
         <Road status={b.status ?? "confirmed"} />
       </div>
       <section className="mt-12 grid gap-10 lg:grid-cols-[26rem_1fr] lg:gap-16">
@@ -79,6 +81,17 @@ function Answer({ b }: { b: Record_ }) {
         {formatDate(b.date, "long")}, {clock(b.start)}–{clock(b.end ?? b.start)}
       </p>
     </header>
+  );
+}
+
+/** The day as a calendar leaf on the treatment's own tint, set large beside the answer. */
+function DayTile({ date, tint }: { date: string; tint: string }) {
+  const p = dayParts(date);
+  return (
+    <div aria-hidden="true" className={`hidden min-h-[10rem] flex-col justify-between rounded p-5 lg:flex ${tint}`}>
+      <span className="text-xs uppercase tracking-wider text-ink-soft">{p.weekday} · {p.month}</span>
+      <span className="text-[length:var(--size-h1)] font-medium leading-none tabular-nums tracking-tight text-ink">{p.day}</span>
+    </div>
   );
 }
 
