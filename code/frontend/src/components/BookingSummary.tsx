@@ -27,7 +27,7 @@ export default function BookingSummary({ treatment, kind, minutes, therapist, da
   const row = "flex items-start gap-3 border-t border-line py-3 text-sm";
   const missing = <span className="text-ink-soft"><T k="book.not_yet" /></span>;
   return (
-    <div data-testid="booking-summary" className={`flex flex-col rounded p-2.5 ${treatment ? tintOf(treatment.id) : "bg-surface"} ${className}`}>
+    <div data-testid="booking-summary" className={`flex flex-col rounded p-2.5 ${treatment ? tintOf(treatment.id, treatment.tint) : "bg-surface"} ${className}`}>
       {treatment && <ProductImage src={treatment.image} alt={treatment.name} aspect="4/3" className="rounded-[var(--radius-sm)]" />}
       <div className="px-2 pb-3 pt-4">
         {treatment ? (
