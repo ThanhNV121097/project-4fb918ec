@@ -163,14 +163,14 @@ Check: fetch_url
 **Scenario**: An unknown filter or sort field is refused and named
 **Given**: a seeded database
 **When**: `GET /v1/treatments?nonsense=1` is read; then `GET /v1/treatments?sort=colour` is read
-**Then**: each answers 422 with `error.code` `VALIDATION_FAILED`; `error.details` names `nonsense` in the first and `colour` in the second, each with code `UNKNOWN_FIELD`; no `items` are returned
+**Then**: each answers 422 with the error code `VALIDATION_FAILED`; `error.details` names `nonsense` in the first and `colour` in the second, each with code `UNKNOWN_FIELD`; no `items` are returned
 Traces: SC-21 (DATA-002 AC-12)
 Check: fetch_url
 
 **Scenario**: An unknown collection answers 404, and a search that matches nothing answers an empty list
 **Given**: a seeded database
 **When**: `GET /v1/nonsense-collection` is read; then `GET /v1/treatments?q=zzqqxx&limit=100` is read
-**Then**: the first answers 404 with `error.code` `NOT_FOUND`; the second answers 200 with the body `{"items": [], "total": 0, "page": 1, "limit": 100}`
+**Then**: the first answers 404 with the error code `NOT_FOUND`; the second answers 200 with the body `{"items": [], "total": 0, "page": 1, "limit": 100}`
 Traces: SC-21 (DATA-002 AC-12)
 Check: fetch_url
 
@@ -198,7 +198,7 @@ Check: fetch_url
 **Scenario**: An unknown id answers 404 with no record
 **Given**: a seeded database with no treatment whose id is `nope`
 **When**: `GET /v1/treatments/nope` is read
-**Then**: 404 with `error.code` `NOT_FOUND`; the body carries no record field
+**Then**: 404 with the error code `NOT_FOUND`; the body carries no record field
 Traces: SC-23 (DATA-003 AC-2)
 Check: fetch_url
 
@@ -207,14 +207,14 @@ Check: fetch_url
 **Scenario**: A PUT with no session is refused and changes nothing
 **Given**: no session cookie; `signature-lotus-facial` has price P and `updated_at` U0
 **When**: `PUT /v1/treatments/signature-lotus-facial` with `{"price": 1}` is sent; then the record is read
-**Then**: the PUT answers 401 with `error.code` `UNAUTHENTICATED`; the read shows `price` P and `updated_at` U0
+**Then**: the PUT answers 401 with the error code `UNAUTHENTICATED`; the read shows `price` P and `updated_at` U0
 Traces: SC-24 (DATA-004 AC-1)
 Check: fetch_url
 
 **Scenario**: A customer's session cannot add a treatment
 **Given**: a customer session, signed in with the customer account
 **When**: `POST /v1/treatments` with `{"name": "Customer Attempt", "category": "facial", "minutes": 60, "price": 300000}` is sent; then `GET /v1/treatments?q=Customer%20Attempt` is read
-**Then**: the POST answers 403 with `error.code` `PERMISSION_DENIED`; the read's `total` is 0
+**Then**: the POST answers 403 with the error code `PERMISSION_DENIED`; the read's `total` is 0
 Traces: SC-25 (DATA-004 AC-2)
 Check: fetch_url
 
@@ -235,7 +235,7 @@ Check: fetch_url
 **Scenario**: A 61-character name is refused and nothing changes
 **Given**: the owner's session; `signature-lotus-facial` has name N0 and `updated_at` U0
 **When**: `PUT /v1/treatments/signature-lotus-facial` with a 61-character `name` is sent; then the record is read
-**Then**: the PUT answers 422 with `error.code` `VALIDATION_FAILED`; `details` holds field `name` with code `TOO_LONG`; the read shows name N0 and `updated_at` U0
+**Then**: the PUT answers 422 with the error code `VALIDATION_FAILED`; `details` holds field `name` with code `TOO_LONG`; the read shows name N0 and `updated_at` U0
 Traces: SC-28 (DATA-004 AC-5)
 Check: fetch_url
 
@@ -249,28 +249,28 @@ Check: fetch_url
 **Scenario**: A field the schema does not hold is refused and named
 **Given**: the owner's session
 **When**: `PUT /v1/treatments/signature-lotus-facial` with `{"colour": "red"}` is sent; then the record is read
-**Then**: 422 with `error.code` `VALIDATION_FAILED`; `details` holds `{"field": "colour", "code": "UNKNOWN_FIELD"}`; the read shows the record unchanged
+**Then**: 422 with the error code `VALIDATION_FAILED`; `details` holds `{"field": "colour", "code": "UNKNOWN_FIELD"}`; the read shows the record unchanged
 Traces: SC-29 (DATA-004 AC-6)
 Check: fetch_url
 
 **Scenario**: A missing required name is refused and named, and no record is added
 **Given**: the owner's session; the treatments `total` read as T0
 **When**: `POST /v1/treatments` with `{"category": "facial", "minutes": 60, "price": 300000}` (no `name`) is sent; then the treatments `total` is read
-**Then**: 422 with `error.code` `VALIDATION_FAILED`; `details` holds field `name` with code `REQUIRED`; the total is still T0
+**Then**: 422 with the error code `VALIDATION_FAILED`; `details` holds field `name` with code `REQUIRED`; the total is still T0
 Traces: SC-29 (DATA-004 AC-7)
 Check: fetch_url
 
 **Scenario**: A treatment whose category names no record is refused
 **Given**: the owner's session; `signature-lotus-facial` has category C0
 **When**: `PUT /v1/treatments/signature-lotus-facial` with `{"category": "no-such-category"}` is sent; then the record is read
-**Then**: 422 with `error.code` `VALIDATION_FAILED`; `details` holds field `category` with code `UNKNOWN_REFERENCE`; the read shows category C0
+**Then**: 422 with the error code `VALIDATION_FAILED`; `details` holds field `category` with code `UNKNOWN_REFERENCE`; the read shows category C0
 Traces: SC-30 (DATA-004 AC-11)
 Check: fetch_url
 
 **Scenario**: Deleting a category that treatments use answers 409 and nothing is removed
 **Given**: the owner's session; the category `facial` is used by at least one treatment
 **When**: `DELETE /v1/categories/facial` is sent; then `GET /v1/categories/facial` and `GET /v1/treatments?category=facial&limit=100` are read
-**Then**: the DELETE answers 409 with `error.code` `CONFLICT`, and its detail code is `IN_USE` naming the field `treatments`; the category read answers 200; the treatment list still holds the treatments
+**Then**: the DELETE answers 409 with the error code `CONFLICT`, and its detail code is `IN_USE` naming the field `treatments`; the category read answers 200; the treatment list still holds the treatments
 Traces: SC-31 (DATA-004 AC-9)
 Check: fetch_url
 
@@ -291,14 +291,14 @@ Check: fetch_url
 **Scenario**: A wrongly typed field is refused with INVALID_TYPE and named
 **Given**: the owner's session
 **When**: `POST /v1/treatments` with `{"name": "Typed", "category": "facial", "minutes": "60", "price": 300000}` is sent (minutes as a string)
-**Then**: 422 with `error.code` `VALIDATION_FAILED`; `details` holds `{"field": "minutes", "code": "INVALID_TYPE"}`; no record is added
+**Then**: 422 with the error code `VALIDATION_FAILED`; `details` holds `{"field": "minutes", "code": "INVALID_TYPE"}`; no record is added
 Traces: contract (§3.8 Validation; §2.3 detail codes)
 Check: fetch_url
 
 **Scenario**: A body that is not a JSON object, or has the wrong Content-Type, answers 400
 **Given**: the owner's session
 **When**: `PUT /v1/faqs/<F>` is sent with the body `[1]` and `Content-Type: application/json`; then with a valid object body and `Content-Type: text/plain`
-**Then**: both answer 400 with `error.code` `MALFORMED_REQUEST`; the faq is unchanged
+**Then**: both answer 400 with the error code `MALFORMED_REQUEST`; the faq is unchanged
 Traces: contract (§2.1; §3.8 Errors)
 Check: fetch_url
 
@@ -319,14 +319,14 @@ Check: fetch_url
 **Scenario**: A query on the by-id read answers 400, and a non-numeric limit answers 422
 **Given**: a seeded database
 **When**: `GET /v1/treatments/signature-lotus-facial?limit=5` is read; then `GET /v1/treatments?limit=abc` is read
-**Then**: the first answers 400 with `error.code` `MALFORMED_REQUEST`; the second answers 422 with `error.code` `VALIDATION_FAILED` and detail code `INVALID_TYPE` naming `limit`
+**Then**: the first answers 400 with the error code `MALFORMED_REQUEST`; the second answers 422 with the error code `VALIDATION_FAILED` and detail code `INVALID_TYPE` naming `limit`
 Traces: contract (§3.5.3; §2.4)
 Check: fetch_url
 
 **Scenario**: The owner cannot add a second settings record
 **Given**: the owner's session; the settings collection holds its one record
 **When**: `POST /v1/settings` with a valid settings body is sent
-**Then**: 409 with `error.code` `CONFLICT` and detail code `SINGLETON`; `GET /v1/settings?limit=100` still has `total` 1
+**Then**: 409 with the error code `CONFLICT` and detail code `SINGLETON`; `GET /v1/settings?limit=100` still has `total` 1
 Traces: contract (§3.8 Request body, SINGLETON)
 Check: fetch_url
 
@@ -349,14 +349,14 @@ Check: fetch_url
 **Scenario**: An upload without an owner's session is refused, and a customer's is forbidden
 **Given**: no session; then a customer session
 **When**: `POST /v1/uploads` with a JPEG is sent by each
-**Then**: without a session 401 with `error.code` `UNAUTHENTICATED`; by the customer 403 with `error.code` `PERMISSION_DENIED`; neither returns a url
+**Then**: without a session 401 with the error code `UNAUTHENTICATED`; by the customer 403 with the error code `PERMISSION_DENIED`; neither returns a url
 Traces: SC-35 (DATA-005 AC-2, AC-3)
 Check: fetch_url
 
 **Scenario**: A text file is refused as not a picture and nothing is stored
 **Given**: the owner's session; a plain-text file `notes.txt`
 **When**: `POST /v1/uploads` is sent as multipart with the text file as part `file`
-**Then**: 422 with `error.code` `VALIDATION_FAILED` and detail code `NOT_A_PICTURE`; no url is returned
+**Then**: 422 with the error code `VALIDATION_FAILED` and detail code `NOT_A_PICTURE`; no url is returned
 Traces: SC-35 (DATA-005 AC-4)
 Check: fetch_url
 
