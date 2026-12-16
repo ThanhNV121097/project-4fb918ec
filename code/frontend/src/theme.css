@@ -13,8 +13,11 @@
   --surface: #FFFFFF;
   --ink: #181818;
   --ink-soft: #8A8A8A;
-  --accent: #E74421;
+  /* Lotus coral: the template's one warm red, moved a little towards the
+     pink of the sen flower and darkened to 4.7:1 against white capitals. */
+  --accent: #CF3E36;
   --accent-ink: #FFFFFF;
+  --accent-soft: #F9E2DD;
   /* WHAT IS ABOUT TO BE LOST, and nothing else. A site's palette is the four
      colours its owner chose and this is not one of them: it is the colour of
      a delete button and of a field that failed, which have to read as that
@@ -97,9 +100,11 @@
   --picture-ground: var(--surface);
   --picture-ink: var(--ink-soft);
 
-  /* THE TINTS a bottle stands on: lilac, pale blue, butter, peach. */
-  --tint-1: #E9E6F7;
-  --tint-2: #E4F3F6;
+  /* THE TINTS a treatment's tile is mounted on: lotus pink, celadon,
+     butter (turmeric) and peach clay. Lilac and pale blue of the template
+     became the two that belong to a lotus pond. */
+  --tint-1: #F7E4E6;
+  --tint-2: #E3EFE7;
   --tint-3: #FEEFD0;
   --tint-4: #F5E7DE;
   /* The quiet band behind the hero's two photographs, type laid on a
