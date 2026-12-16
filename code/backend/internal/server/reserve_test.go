@@ -99,10 +99,11 @@ func (s *spa) hold(userEmail, therapist, day, from string, minutes int, status s
 		s.t.Fatal(err)
 	}
 	end := start.Add(time.Duration(minutes) * time.Minute)
-	s.exec(`INSERT INTO bookings (reference, customer, treatment, minutes, therapist, date, start_time, end_time,
+	s.exec(`WITH seq AS (SELECT nextval('booking_number_seq') AS n)
+		INSERT INTO bookings (id, reference, customer, treatment, minutes, therapist, date, start_time, end_time,
 			starts_at, ends_at, price, status, user_id, email)
-		VALUES ('ST-' || nextval('booking_number_seq')::text, 'Held', $1, $2, $3, ($4::text)::date, ($5::text)::time,
-			($6::text)::time, $7, $8, 590000, $9, $10::uuid, $11)`,
+		SELECT 'bk-' || n::text, 'ST-' || n::text, 'Held', $1::text, $2::int, $3::text, ($4::text)::date, ($5::text)::time,
+			($6::text)::time, $7::timestamptz, $8::timestamptz, 590000, $9::text, $10::uuid, $11::text FROM seq`,
 		lotus, minutes, therapist, day, from, end.In(bizclock.Zone()).Format("15:04"), start, end, status, s.userID(userEmail), userEmail)
 }
 
