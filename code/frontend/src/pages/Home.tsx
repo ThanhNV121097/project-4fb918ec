@@ -142,9 +142,9 @@ function Hero({ lead, kindOf }: { lead: Treatment[]; kindOf: (id: string) => str
         const src = p.image_back || images[i];
         return (
           <Link key={p.id} to={`/treatments/${p.id}`} data-record={`treatments:${p.id}`} data-testid={`hero-${p.id}`} data-tilt=""
-            className="relative flex aspect-[4/5] flex-1 items-center justify-center overflow-hidden bg-[var(--photo-deep)] text-[var(--on-photo)] md:aspect-[5/6] lg:aspect-[7/5]">
+            className="relative flex aspect-[4/5] flex-1 items-center justify-center overflow-hidden bg-[var(--photo-deep)] text-[var(--on-photo)] md:aspect-[5/6] lg:aspect-[16/9]">
             {src && <Picture src={src} alt="" loading="eager" motion="parallax" width={1100} height={1300} className="absolute inset-0 h-full w-full object-cover" />}
-            <span className="relative flex h-[62%] w-[58%] flex-col justify-between border border-[var(--frame)] bg-[var(--frame-fill)] p-4 backdrop-blur-[3px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)] lg:h-[78%] lg:w-[44%] lg:p-5">
+            <span className="relative flex h-[62%] w-[58%] flex-col justify-between border border-[var(--frame)] bg-[var(--frame-fill)] p-4 backdrop-blur-[2px] [text-shadow:0_0_2px_var(--frame-shadow),0_0_8px_var(--frame-shadow),0_0_22px_var(--frame-shadow)] lg:h-[84%] lg:w-[44%] lg:p-5">
               <span className="max-w-[9ch] break-words text-2xl leading-[1.02] tracking-tight lg:text-[2rem]">{p.name}</span>
               <span className="flex items-end justify-between gap-4 border-t border-[var(--frame)] pt-3 text-xs">
                 <span className="font-medium"><T k="hero.kind" as="span" className="block font-normal" />{kindOf(p.category)}</span>
