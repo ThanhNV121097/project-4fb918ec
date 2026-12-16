@@ -1,154 +1,104 @@
 import { useSyncExternalStore } from "react";
+import {
+  fetchMe, postSignIn, postSignOut, type AuthUser, type Door,
+} from "./owner-sign-in-admin-session-and-guarded-management";
 
 /**
- * The design's mock session: who is signed in, on this browser.
- *
- * For the design only. The design is the frontend on mock data, so a page
- * for a signed-in visitor — an account, a checkout, a booking's confirmation
- * — reads the visitor from here, and the sign-in form calls signIn with what
- * was typed (no password is checked). After approval the backend story
- * replaces this file with real sign-in behind the same three names, so the
- * pages do not change.
- *
- * Use it; never write another session. A page design/pages.json marks
- * "auth": true is shown in the Studio signed in, as a demo visitor, by
- * writing this key before the page starts (src/canvas-mode.ts in the Studio's
- * frame, the workspace when it draws the pages); a session kept anywhere else
- * is never signed in there, and the owner sees only a sign-in prompt.
+ * Who is signed in, as the server says. The one place the site reads it:
  *
  *   useSession()          the visitor signed in, or null. Every component
- *                         that reads it draws again the moment it changes,
- *                         in this tab or another.
- *   signIn(email, name?)  signs in; the name defaults to the email's first part.
- *   signOut()
+ *                         that reads it draws again the moment it changes.
+ *   useSessionReady()     false until the first answer about the visitor is
+ *                         in, so a guarded area waits instead of sending a
+ *                         signed-in owner to the door on a reload.
+ *   signInWithPassword()  the sign-in forms' call: resolves to what happened.
+ *   signIn(email, name?, role?)  takes a user the server has just confirmed
+ *                         (the customer pages call it after registering) as
+ *                         the visitor, in memory only.
+ *   signOut()             ends the session.
+ *   useRole(), allowed()  the role the visitor acts as, and whether it may
+ *                         enter an area.
  *
- * Kept as JSON — {"email": …, "name": …} — in localStorage under
- * "agentteam:session".
+ * Nothing is kept here in browser storage: the session is a cookie the page
+ * cannot read, and /v1/auth/me says who it belongs to.
  */
 
 export interface Session {
   email: string;
   name: string;
-  /**
-   * Which role this visitor acts as — "buyer", "supplier", "admin", "staff",
-   * whatever the brief names. Absent on a site with one kind of visitor.
-   *
-   * A site with more than one role must gate on it: the pages of one role are
-   * not the pages of another, and a design where every signed-in visitor sees
-   * every page is a design nobody can tell is wrong by looking at it. Gate
-   * with <RequireRole> (src/components/RequireRole.tsx) and say so in
-   * design/pages.json ("roles": ["supplier"]), which is what the walk reads
-   * to open the page as somebody else and check it is refused.
-   */
+  /** "customer" or "admin", from the server. The browser's gate is a courtesy; the server repeats every check. */
   role?: string;
 }
 
-const KEY = "agentteam:session";
+export type SignInResult = "ok" | "invalid" | "customer" | "limited" | "unreachable";
 
-/** Where the session is kept when the browser refuses storage: this page only. */
-let memory: string | null = null;
-
-function load(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return memory;
-  }
-}
-
-function store(raw: string | null) {
-  memory = raw;
-  try {
-    if (raw === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, raw);
-  } catch {
-    // Storage refused (a private window, a sandbox): the session lasts this page.
-  }
-}
-
-/** "lan.tran@example.com" → "Lan Tran": a name to greet with when none was given. */
-function nameFrom(email: string): string {
-  const words = email.split("@")[0].split(/[._-]+/).filter(Boolean);
-  return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") || email;
-}
-
-function parse(raw: string | null): Session | null {
-  if (!raw) return null;
-  try {
-    const v = JSON.parse(raw) as { email?: unknown; name?: unknown; role?: unknown } | null;
-    const email = typeof v?.email === "string" ? v.email.trim() : "";
-    if (!email) return null;
-    const name = typeof v?.name === "string" ? v.name.trim() : "";
-    const session: Session = { email, name: name || nameFrom(email) };
-    const role = typeof v?.role === "string" ? v.role.trim().toLowerCase() : "";
-    if (role) session.role = role;
-    return session;
-  } catch {
-    return null;
-  }
-}
-
-// The session as read last, kept while its text is the same: React asks for
-// it on every render and must get the same object back when nothing changed.
-let lastRaw: string | null | undefined;
-let last: Session | null = null;
-
-function read(): Session | null {
-  const raw = load();
-  if (raw !== lastRaw) {
-    lastRaw = raw;
-    last = parse(raw);
-  }
-  return last;
-}
-
+let state: { session: Session | null; ready: boolean } = { session: null, ready: false };
 const listeners = new Set<() => void>();
 
-function changed() {
+function set(session: Session | null) {
+  state = { session, ready: true };
   listeners.forEach((l) => l());
+}
+
+function toSession(user: AuthUser | null): Session | null {
+  if (!user) return null;
+  const session: Session = { email: user.email, name: user.name || user.email };
+  if (user.role) session.role = user.role.trim().toLowerCase();
+  return session;
+}
+
+// A 401 from /me is a guest, and so is a failure to ask: a guest sees the door.
+if (typeof window !== "undefined") {
+  fetchMe().then((u) => set(toSession(u)), () => set(null));
 }
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
-  // Another tab signing in or out, or the Studio's frame setting the visitor.
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY || e.key === null) onChange();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(onChange);
-    window.removeEventListener("storage", onStorage);
-  };
+  return () => { listeners.delete(onChange); };
 }
 
 /** The visitor signed in, or null. */
 export function useSession(): Session | null {
-  return useSyncExternalStore(subscribe, read, () => null);
+  return useSyncExternalStore(subscribe, () => state.session, () => null);
+}
+
+/** Whether the server has said yet who is signed in. */
+export function useSessionReady(): boolean {
+  return useSyncExternalStore(subscribe, () => state.ready, () => false);
 }
 
 /**
- * Signs the visitor in as email — any address: this is the design's mock.
- * `role` is the role they act as on a site that has more than one.
+ * Signs in with a password at one of the two doors. Never throws: a refusal
+ * and an unreachable server are answers the form words differently.
  */
+export async function signInWithPassword(email: string, password: string, door: Door): Promise<SignInResult> {
+  try {
+    const out = await postSignIn({ email, password, door });
+    if (out.kind === "ok") {
+      set(toSession(out.user));
+      return "ok";
+    }
+    return out.kind === "not_admin" ? "customer" : out.kind;
+  } catch {
+    return "unreachable";
+  }
+}
+
+/** Takes a user the server has just confirmed as the visitor; nothing is stored. */
 export function signIn(email: string, name?: string, role?: string): void {
   const address = email.trim();
   if (!address) return;
-  const session: Session = { email: address, name: name?.trim() || nameFrom(address) };
-  const acting = role?.trim().toLowerCase();
-  if (acting) session.role = acting;
-  store(JSON.stringify(session));
-  changed();
+  const user: AuthUser = { email: address, name: name?.trim() || address.split("@")[0], phone: "", role: role?.trim().toLowerCase() ?? "" };
+  set(toSession(user));
 }
 
-/** Signs the visitor out. */
+/** Ends the session, here and on the server, whether or not the server answers. */
 export function signOut(): void {
-  store(null);
-  changed();
+  void postSignOut().catch(() => undefined).finally(() => set(null));
 }
 
 /**
- * The role the visitor acts as, lowercased, or "" when nobody is signed in or
- * the site has one kind of visitor.
+ * The role the visitor acts as, lowercased, or "" when nobody is signed in.
  */
 export function useRole(): string {
   return useSession()?.role ?? "";
@@ -158,9 +108,7 @@ export function useRole(): string {
  * Whether the visitor may enter an area open to `roles`.
  *
  * An empty list is open to anyone signed in. Nobody signed in is never
- * allowed: a role check is not a sign-in check, and a page open to
- * ["supplier"] must refuse a visitor with no role exactly as it refuses a
- * buyer.
+ * allowed: a role check is not a sign-in check.
  */
 export function allowed(session: Session | null, roles?: readonly string[]): boolean {
   if (!session) return false;

@@ -3,7 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
 import { saveRecord, useCollection } from "../data";
-import { signOut, useSession } from "../lib/session";
+import { signOut, useSession, useSessionReady } from "../lib/session";
 import { useDemo } from "../lib/demo";
 import { businessNow, formatDate, formatPrice } from "../lib/format";
 import { canCancel, isUpcoming } from "../lib/booking";
@@ -25,6 +25,7 @@ const DEMO_GUEST = "linh.tran@example.com";
 export default function Account() {
   usePageMeta("pages.account.title", "pages.account.description");
   const session = useSession();
+  const ready = useSessionReady();
   const demo = useDemo();
   const all = useCollection<Booking>("bookings", { pageSize: 1000 }).items;
   const treatments = useCollection<Treatment>("treatments", { pageSize: 100 }).items;
@@ -34,6 +35,8 @@ export default function Account() {
   const phone = useContent("contact.phone");
   const pastLabel = useContent("pages.account.past");
   const now = businessNow();
+  // The server has not said yet who this is: a reload must not send a signed-in customer to sign in.
+  if (!session && !demo && !ready) return null;
   if (!session && !demo) return <Navigate to="/sign-in?next=/account" replace />;
   const email = (session?.email ?? DEMO_GUEST).toLowerCase();
   let mine = all.filter((b) => (b.email ?? "").toLowerCase() === email);

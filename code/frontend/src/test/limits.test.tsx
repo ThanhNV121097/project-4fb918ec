@@ -1,10 +1,10 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Link, Route, Routes } from "react-router-dom";
 import { act } from "react";
 import { defaultSort, limitOf, missing, type FieldSpec } from "../components/admin/fields";
 import { saveRow } from "../components/admin/store";
-import { collections, schema, setCollection } from "../data";
+import { schema } from "../data";
 import { focusFirstInvalid, MAX_LENGTH } from "../lib/forms";
 import ScrollToTop from "../lib/scroll";
 
@@ -37,14 +37,15 @@ describe("the record changed last", () => {
     expect(defaultSort("nothing-kept")).toBe("");
   });
 
-  it("is stamped by a save", async () => {
-    setCollection("things", [{ id: "a", name: "A" }]);
-    await saveRow("things", { id: "a", name: "A, edited" });
-    const added = await saveRow("things", { id: "", name: "B" });
-    const [a, b] = collections().things;
-    expect(typeof a.updated_at).toBe("string");
-    expect(b.created_at).toBe(b.updated_at);
-    expect(added.updated_at).toBeTruthy();
+  it("is stamped by the server, and a save answers the record as stored", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ id: "a", name: "A, edited", updated_at: "2026-12-16T10:00:00+07:00" }), { status: 200 })));
+    try {
+      const saved = await saveRow("things", { id: "a", name: "A, edited" });
+      expect(saved.updated_at).toBe("2026-12-16T10:00:00+07:00");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
