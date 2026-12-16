@@ -59,7 +59,9 @@ func Handler(pool *pgxpool.Pool, opts ...Option) http.Handler {
 func routes(mux *http.ServeMux, pool *pgxpool.Pool, store *auth.Store) {
 	mux.Handle("GET /healthz", apikit.Health(pool.Ping))
 	registerAuth(mux, store)
-	mountRecords(mux, pool)
+	placed := booking.NewStore(pool)
+	mountRecords(mux, pool, placed)
+	mountBookings(mux, placed)
 }
 
 type recorder struct {
