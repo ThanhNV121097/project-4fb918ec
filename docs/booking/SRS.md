@@ -61,8 +61,9 @@ Behaviour:
 | AC-3 | The request also sends `status: "completed"`, `price: 1`, `email: "x@y.z"`, `reference: "ST-1"` | It is saved | The stored status, price, email and reference are the server's |
 | AC-4 | A guest who is not signed in | The Book page shows its tile | The button reads "Sign in to confirm" and the page shows the line "You sign in to confirm, so the booking is kept in your account and you can cancel it there. Your choices are kept while you do." with "Sign in" and "Create an account" |
 | AC-5 | The same guest, with a treatment, therapist, day and time chosen | They sign in from the button | They land on the same Book page with the same treatment, therapist, day and time chosen |
-| AC-6 | A booking 14:00–15:00 for Lan Anh and a gap of 15 minutes | A booking is requested for her at 15:00, then at 15:15 | 15:00 is refused with 409; 15:15 is accepted |
-| AC-7 | The same booking | A booking is requested for her at 13:30 for 60 minutes | 409 (it would end within the gap of the booked one) |
+| AC-6 | A booking 14:00–15:00 for Lan Anh, a gap of 15 minutes and starts every 30 minutes | A 60-minute booking is requested for her at 15:00, then at 15:30 | 15:00 is refused with 409 (less than 15 minutes after the booked one); 15:30 is accepted |
+| AC-7 | The same booking | A 60-minute booking is requested for her at 13:00, then at 12:30 | 13:00 is refused with 409 (it would end less than 15 minutes before the booked one); 12:30 is accepted |
+| AC-25 | A start of 15:10 when starts are every 30 minutes | It is requested | 409 (not one of the offered start times) |
 | AC-8 | The first booking is `cancelled` | The same time is requested | It is accepted |
 | AC-9 | Two requests for the same therapist and time are sent at once | Both are handled | Exactly one booking exists; the other answer is 409 |
 | AC-10 | A time of 21:30 for 60 minutes (the spa closes at 21:00) | It is requested | 409 |
