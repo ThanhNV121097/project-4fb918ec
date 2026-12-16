@@ -1,0 +1,23 @@
+{
+  "journeys": [
+    {
+      "name": "A signed-out visitor to a management page is sent to the owner's door",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/bookings"
+        },
+        {
+          "action": "wait",
+          "ms": 1000
+        },
+        {
+          "action": "expect",
+          "path": "/admin/sign-in",
+          "text": "Owner sign-in"
+        }
+      ],
+      "story": "Owner sign-in: admin session and guarded management area"
+    }
+  ]
+}
