@@ -122,7 +122,7 @@ Runs in one transaction: take the therapist advisory lock for the **resulting** 
 ## 5. Privacy and retention
 
 - Personal columns (`customer`, `email`, `phone`, `note`) are written only by the customer's own `POST` and by the owner's `PUT`; they are read only through the scoped generic read (own rows, or admin). The availability path touches none of them (E7).
-- `user_id` identifies an account and is never serialised. The `email` on a booking is the snapshot of E-column rules in the merged ERD §3.11; it is not updated when the account's email changes.
+- `user_id` identifies an account and is never serialised. The `email` on a booking is a snapshot (merged ERD §3.11); it is not updated when the account's email changes.
 - Retention is unchanged: bookings are kept for the owner's records (~12,000 a year); only the owner deletes one.
 - Logs carry the request id, route pattern, status, role and — for a refused booking — the 409 code; never the name, phone, email, note, or the body.
 
