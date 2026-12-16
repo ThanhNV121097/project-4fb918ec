@@ -26,6 +26,7 @@ export default function Contact() {
   const address = useContent("contact.address");
   const hours = useContent("contact.hours");
   const room = useContent("pages.contact.image");
+  const roomAlt = useContent("pages.contact.image_alt");
   const faqs = useCollection<Faq>("faqs", { pageSize: 20 }).items;
   const row = "flex items-start gap-3 border-t border-[var(--line)] py-4 text-sm text-ink hover:text-accent";
   return (
@@ -47,7 +48,7 @@ export default function Contact() {
             {hours && <p className={row.replace("hover:text-accent", "")}><Icon name="hours" size={18} /><span><T k="pages.contact.hours" /> {hours}</span></p>}
           </div>
         </div>
-        {room && <Picture src={room} alt={useContent("pages.contact.image_alt")} width={1280} height={855} loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="h-72 w-full rounded object-cover lg:h-full lg:min-h-[26rem]" />}
+        {room && <Picture src={room} alt={roomAlt} width={1280} height={855} loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="h-72 w-full rounded object-cover lg:h-full lg:min-h-[26rem]" />}
       </section>
 
       {address && (
