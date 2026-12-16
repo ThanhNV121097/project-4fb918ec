@@ -23,7 +23,7 @@ export default function AdminSignIn() {
     <div className="grid min-h-svh bg-ground font-body text-ink lg:grid-cols-[1.1fr_1fr]">
       <div className="relative flex min-h-[22rem] items-end overflow-hidden p-6 md:p-10 lg:min-h-svh">
         <Picture src="/images/about.webp" alt={useContent("pages.admin.signin.photo_alt")} loading="eager" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="relative w-full max-w-md rounded border border-[var(--frame)] bg-ink/80 p-6 text-[var(--on-photo)] [text-shadow:0_0_2px_var(--frame-shadow),0_0_10px_var(--frame-shadow)]">
+        <div className="relative w-full max-w-md rounded border border-[var(--frame)] bg-[var(--frame-solid)] p-6 text-[var(--on-photo)] [text-shadow:0_0_2px_var(--frame-shadow),0_0_10px_var(--frame-shadow)]">
           <span className="inline-flex items-center gap-2 font-display text-lg tracking-tight"><LogoMark className="h-7 w-7" /><T k="site.name" /></span>
           <ul className="mt-6 flex flex-col gap-3 border-t border-[var(--frame)] pt-5 text-sm">
             {lines.map((_, i) => (
