@@ -1,15 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { T } from "../editable";
-import { signIn } from "../lib/session";
+import { signIn, signInWithPassword } from "../lib/session";
 import { MAX_LENGTH } from "../lib/forms";
 import {
   registerAccount,
-  signInAccount,
   type AuthField,
   type AuthReason,
   type AuthResult,
-} from "../lib/mock/customer-sign-up-and-sign-in-accounts";
+} from "../lib/customer-sign-up-and-sign-in-accounts";
 import AccentButton from "./AccentButton";
 import Icon from "./Icon";
 
@@ -30,6 +29,8 @@ function errorKey(reason: AuthReason, mode: "in" | "up"): string {
       return "pages.signin.error_email";
     case "short":
       return "pages.signin.error_short";
+    case "long":
+      return "pages.signin.error_long";
     case "taken":
       return "pages.signin.error_taken";
     case "rate":
@@ -41,11 +42,25 @@ function errorKey(reason: AuthReason, mode: "in" | "up"): string {
   }
 }
 
+async function signInAtTheCustomersDoor(email: string, password: string): Promise<AuthResult> {
+  const outcome = await signInWithPassword(email, password, "CUSTOMER");
+  switch (outcome) {
+    case "ok":
+      return { ok: true };
+    case "limited":
+      return { ok: false, reason: "rate" };
+    case "unreachable":
+      return { ok: false, reason: "network" };
+    default:
+      return { ok: false, reason: "credentials", field: "email" };
+  }
+}
+
 async function send(mode: "in" | "up", data: FormData): Promise<AuthResult> {
   const text = (name: string) => String(data.get(name) ?? "");
   try {
     return mode === "in"
-      ? await signInAccount({ email: text("email"), password: text("password") })
+      ? await signInAtTheCustomersDoor(text("email"), text("password"))
       : await registerAccount({ name: text("name"), email: text("email"), phone: text("phone"), password: text("password") });
   } catch {
     return { ok: false, reason: "network" };
@@ -72,8 +87,8 @@ export default function AuthForm({ mode, next, other }: { mode: "in" | "up"; nex
     const result = await send(mode, new FormData(form));
     setSending(false);
     if (result.ok) {
-      const { account } = result;
-      signIn(account.email, account.name, account.role);
+      // Sign-in has already set the session; a new account is adopted here.
+      if (result.account) signIn(result.account.email, result.account.name, result.account.role);
       navigate(next);
       return;
     }
