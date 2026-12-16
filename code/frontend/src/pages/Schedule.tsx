@@ -63,7 +63,12 @@ export default function Schedule() {
           <tbody>
             {team.map((p) => (
               <tr key={p.id} data-record={`therapists:${p.id}`} className="border-t border-line align-top">
-                <th scope="row" className="py-3 pr-4 text-left font-normal text-ink">{shortName(p.name)}<span className="block text-xs text-ink-soft">{p.role}</span></th>
+                <th scope="row" className="py-3 pr-4 text-left font-normal text-ink">
+                  <span className="flex items-center gap-3">
+                    <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-sm)] font-display text-xl font-medium text-ink ${tintOf(p.id)}`}>{initialOf(p.name)}</span>
+                    <span className="min-w-0 break-words">{shortName(p.name)}<span className="block text-xs text-ink-soft">{p.role}</span></span>
+                  </span>
+                </th>
                 {days.map((d) => (
                   <td key={d} className={`py-3 pr-3 text-xs tabular-nums ${d === day ? "bg-[var(--tint-3)]/60" : ""} ${worksOn(p, d) ? "text-ink" : "text-ink-soft"}`}>
                     {worksOn(p, d) ? hours(p).replace("–", " – ") : off}
