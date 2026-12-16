@@ -1,16 +1,45 @@
-import { useContent } from "../editable";
-import SignInPage from "../components/admin/SignInPage";
+import { T, useContent, useList } from "../editable";
+import { SignInForm } from "../components/admin/SignInPage";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import Icon, { type IconName } from "../components/Icon";
+import Logo from "../components/Logo";
+import { Picture } from "../picture";
 
-/** The owner's and the admins' door. Guests have their own, at /sign-in. */
+const MARKS: IconName[] = ["bookings", "tag", "people"];
+
+/**
+ * The owner's and the admins' door, in two halves: the room on the left and
+ * what is behind the door written out beside it, the form on the working
+ * palette at the right. Guests have their own door, at /sign-in.
+ */
 export default function AdminSignIn() {
+  const lines = useList<string>("pages.admin.signin.lines");
   return (
-    <SignInPage
-      title={useContent("pages.admin.signin.title")}
-      description={useContent("pages.admin.signin.description")}
-      note={useContent("pages.admin.signin.note")}
-      brand={useContent("site.name")}
-      roles={[["admin", useContent("pages.admin.signin.role")]]}
-      to="/admin"
-    />
+    <div className="grid min-h-svh bg-ground font-body text-ink lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative flex min-h-[22rem] items-end overflow-hidden p-6 md:p-10 lg:min-h-svh">
+        <Picture src="/images/about.webp" alt={useContent("pages.admin.signin.photo_alt")} loading="eager" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="relative w-full max-w-md rounded border border-[var(--frame)] bg-[var(--frame-fill)] p-6 text-[var(--on-photo)] [text-shadow:0_0_2px_var(--frame-shadow),0_0_10px_var(--frame-shadow)]">
+          <Logo className="text-lg" />
+          <ul className="mt-6 flex flex-col gap-3 border-t border-[var(--frame)] pt-5 text-sm">
+            {lines.map((_, i) => (
+              <li key={i} className="flex items-center gap-3">
+                <Icon name={MARKS[i % MARKS.length]} size={16} /><T k={`pages.admin.signin.lines.${i}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div data-dashboard="true" className="flex items-center justify-center bg-ground p-6 md:p-10">
+        <Card className="w-full max-w-sm shadow-xs">
+          <CardHeader className="text-center">
+            <CardTitle className="font-body text-xl"><T k="pages.admin.signin.title" /></CardTitle>
+            <CardDescription><T k="pages.admin.signin.description" /></CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SignInForm to="/admin" roles={[["admin", useContent("pages.admin.signin.role")]]} note={<T k="pages.admin.signin.note" />} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }
