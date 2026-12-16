@@ -6,9 +6,8 @@
  *
  * Components read records ONLY through these hooks and change them ONLY
  * through saveRecord / deleteRecord / uploadPicture, so the site, the
- * management area and the database show the same record. Every request goes
- * to `${base}/v1/...`, the base being import.meta.env.VITE_API_URL ?? "/api"
- * (the edge removes /api before the backend sees it):
+ * management area and the database show the same record. The requests
+ * themselves are src/lib/site-data-from-the-database.ts:
  *
  *   GET  <base>/v1/<name>?page=&limit=&sort=&q=&search=&<field>=<value>
  *        → { items, total, page, limit } — <field>=a&<field>=b is "any of",
@@ -21,6 +20,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import schemaFile from "./schema.json";
 import { track } from "../lib/first-data";
+import { ApiError, flag, getJson, longData, parameters, send, stretched } from "../lib/site-data-from-the-database";
+
+export { LONG_WORD, stretched } from "../lib/site-data-from-the-database";
 
 /** Where a record came from: the owner's own data, a page on the web, or an assumption. */
 export type Source = "owner" | "assumed" | `web:${string}`;
@@ -69,61 +71,6 @@ export interface Collection {
 }
 
 export const schema = schemaFile as { collections: Record<string, Collection> };
-
-/** The long-data pass's filler (stretched, below). Declared before anything
- *  that reads it: read before its line, a const is a ReferenceError, and the
- *  site would fail to start in the one mode meant to test it. */
-export const LONG_WORD = "Supercalifragilisticexpialidocious";
-const LONG_TAIL = ` ${LONG_WORD} with a far longer name than this place was drawn for, and more words after it`;
-
-/** The API's base: the deployment's own address, else /api on this host. */
-const apiBase = ((import.meta.env.VITE_API_URL ?? "/api") as string).replace(/\/+$/, "");
-
-const endpoint = (path: string) => `${apiBase}/v1/${path}`;
-
-const UNREACHABLE = "The server could not be reached. Check your connection and try again.";
-
-/**
- * THE WALK'S LONG-DATA PASS (apprun/uiwalk_checks_long.go). The design's
- * records are the examples it was drawn around; the owner's are not. With
- * `agentteam:long-data` in localStorage every text a record shows is made as
- * long as its field allows, with one word too long for any line, so the walk
- * can see what a long name does to a card, a table and a page.
- */
-
-function flag(name: string): boolean {
-  try {
-    return typeof localStorage !== "undefined" && localStorage.getItem(name) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function longData(): boolean {
-  return flag("agentteam:long-data");
-}
-
-export function stretched(all: Record<string, Row[]>): Record<string, Row[]> {
-  const out: Record<string, Row[]> = {};
-  for (const [name, rows] of Object.entries(all)) {
-    const fields = (schema.collections[name]?.fields ?? []).filter((f) =>
-      (f.type === "text" || f.type === "longtext") && !f.hidden && !f.options && !f.key.startsWith("_") &&
-      !f.key.endsWith("_at") && f.key !== "id");
-    out[name] = rows.map((row) => {
-      const next: Row = { ...row };
-      for (const f of fields) {
-        const v = row[f.key];
-        if (typeof v !== "string" || !v.trim() || /^(\/|https?:|#|var\()/.test(v)) continue;
-        const limit = Math.min(f.max ?? (f.type === "longtext" ? 600 : 200), f.type === "longtext" ? 600 : 200);
-        let long = v + LONG_TAIL;
-        while (long.length < limit) long += LONG_TAIL;
-        next[f.key] = long.slice(0, limit);
-      }
-      return next;
-    });
-  }
-  return out;
-}
 
 /*
  * What every hook watches: a counter that moves when a record lands in the
@@ -188,10 +135,6 @@ function remember(name: string, rows: Row[]) {
   notify();
 }
 
-function forget(name: string, id: string) {
-  cache.set(name, (cache.get(name) ?? []).filter((r) => r.id !== id));
-}
-
 /** A write finished: every hook reading the collection asks again. */
 function changed(name: string) {
   versions.set(name, versionOf(name) + 1);
@@ -217,10 +160,8 @@ function ensure(name: string) {
   asking.add(name);
   void getJson(`${name}?limit=100`)
     .then((res) => {
-      if (res.status >= 200 && res.status < 300) {
-        const items = (res.body as { items?: Row[] } | null)?.items;
-        if (Array.isArray(items)) cache.set(name, items);
-      }
+      const items = (res.body as { items?: Row[] } | null)?.items;
+      if (res.status >= 200 && res.status < 300 && Array.isArray(items)) cache.set(name, items);
     })
     .catch(() => undefined)
     .finally(() => {
@@ -244,101 +185,6 @@ export function collections(): Record<string, Row[]> {
   return out;
 }
 
-/* ------------------------------------------------------------------ requests */
-
-/** Why a request was refused, in the server's own words. */
-export class ApiError extends Error {
-  status: number;
-  code: string;
-  details: { field?: string; code?: string; message?: string }[];
-
-  constructor(status: number, body: unknown) {
-    const e = (body as { error?: { code?: string; message?: string; details?: ApiError["details"] } } | null)?.error;
-    const details = Array.isArray(e?.details) ? e.details : [];
-    const said = details.map((d) => d.message).filter(Boolean).join(" ");
-    super(said || e?.message || `The server answered ${status}.`);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = e?.code ?? "";
-    this.details = details;
-  }
-}
-
-interface Answer {
-  status: number;
-  body: unknown;
-}
-
-/** The one function every read goes through, so the first load can wait for it. */
-function getJson(path: string, signal?: AbortSignal): Promise<Answer> {
-  const request = fetch(endpoint(path), { credentials: "include", signal, headers: { Accept: "application/json" } })
-    .then(async (res): Promise<Answer> => ({ status: res.status, body: await res.json().catch(() => null) }))
-    .catch((e: unknown) => {
-      if (e instanceof DOMException && e.name === "AbortError") throw e;
-      throw new Error(UNREACHABLE);
-    });
-  return track(request);
-}
-
-interface Page {
-  items: Row[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
-/** A value that filters nothing: "", an empty list, a range with neither end. */
-function isEmpty(v: Filter | undefined): boolean {
-  if (v === undefined || v === null || v === "") return true;
-  if (Array.isArray(v)) return v.length === 0;
-  if (typeof v === "object") {
-    const r = v as { from?: string | number; to?: string | number };
-    return !given(r.from) && !given(r.to);
-  }
-  return false;
-}
-
-function given(edge: string | number | undefined): boolean {
-  return edge !== undefined && edge !== "";
-}
-
-/** The whole query as the server reads it: the database filters, searches and orders. */
-function parameters(query: Query, page: number, size: number): string {
-  const p = new URLSearchParams();
-  for (const [key, v] of Object.entries(query.where ?? {})) {
-    if (isEmpty(v)) continue;
-    if (Array.isArray(v)) {
-      for (const one of v) p.append(key, String(one));
-    } else if (typeof v === "object") {
-      const r = v as { from?: string | number; to?: string | number };
-      if (given(r.from)) p.set(`${key}_from`, String(r.from));
-      if (given(r.to)) p.set(`${key}_to`, String(r.to));
-    } else {
-      p.set(key, String(v));
-    }
-  }
-  if (query.q?.trim()) p.set("q", query.q.trim());
-  if (query.search?.length) p.set("search", query.search.join(","));
-  if (query.sort) p.set("sort", query.sort);
-  p.set("page", String(page));
-  p.set("limit", String(size));
-  return p.toString();
-}
-
-async function fetchPage(name: string, query: Query, page: number, size: number, signal?: AbortSignal): Promise<Page> {
-  const res = await getJson(`${name}?${parameters(query, page, size)}`, signal);
-  if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, res.body);
-  const body = (res.body ?? {}) as Partial<Page>;
-  let items = Array.isArray(body.items) ? body.items : [];
-  if (longData()) items = stretched({ [name]: items })[name];
-  remember(name, items);
-  return { items, total: body.total ?? items.length, page: body.page ?? page, limit: body.limit ?? size };
-}
-
-function asError(e: unknown): Error {
-  return e instanceof Error ? e : new Error(String(e));
-}
-
 /* ------------------------------------------------------------------ writes */
 
 /*
@@ -356,31 +202,6 @@ export function newId(collection: string): string {
   return `${collection}-${Date.now().toString(36)}-${made}`;
 }
 
-async function send<T>(method: string, path: string, body?: unknown, form?: FormData): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  let res: Response;
-  try {
-    res = await fetch(endpoint(path), {
-      method,
-      credentials: "include",
-      headers,
-      body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
-    });
-  } catch {
-    throw new Error(UNREACHABLE);
-  }
-  const text = res.status === 204 ? "" : await res.text();
-  let data: unknown = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
-  if (!res.ok) throw new ApiError(res.status, data);
-  return data as T;
-}
-
 /** Adds a record (no id) or changes one (its id). Answers the record as stored. */
 export async function saveRecord(name: string, row: Row): Promise<Row> {
   const { id, ...rest } = row;
@@ -394,7 +215,7 @@ export async function saveRecord(name: string, row: Row): Promise<Row> {
 
 export async function deleteRecord(name: string, id: string): Promise<void> {
   await send<void>("DELETE", `${name}/${encodeURIComponent(id)}`);
-  forget(name, id);
+  cache.set(name, (cache.get(name) ?? []).filter((r) => r.id !== id));
   changed(name);
 }
 
@@ -440,6 +261,27 @@ export interface Query {
   page?: number;
   /** How many a page holds. */
   pageSize?: number;
+}
+
+interface Page {
+  items: Row[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+async function fetchPage(name: string, query: Query, page: number, size: number, signal?: AbortSignal): Promise<Page> {
+  const res = await getJson(`${name}?${parameters(query, page, size)}`, signal);
+  if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, res.body);
+  const body = (res.body ?? {}) as Partial<Page>;
+  let items = Array.isArray(body.items) ? body.items : [];
+  if (longData()) items = stretched({ [name]: items })[name];
+  remember(name, items);
+  return { items, total: body.total ?? items.length, page: body.page ?? page, limit: body.limit ?? size };
+}
+
+function asError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e));
 }
 
 interface Loaded {
