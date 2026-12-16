@@ -520,7 +520,7 @@ Check: render_url
 **When**: customer A clicks the dimmed line "A confirmation by email, with the time and the address."; then the page is read; then customer A clicks "Change or cancel"
 **Then**: after the first click the path is still `/booking/bk-1001`, no navigation happens and no booking is created or changed; the line's computed opacity is below 1 (dimmed) and the words "Coming soon" are shown on it; after "Change or cancel" the browser path is `/account`
 Traces: SC-37 (BOOK-004 AC-10, AC-11, AC-8)
-Check: interact_page (the line's computed opacity is read with measure_styles on that line)
+Check: interact_page; measure_styles reads the computed opacity of the dimmed line
 
 ## Contract cases (POST, admin and by-id endpoints)
 
