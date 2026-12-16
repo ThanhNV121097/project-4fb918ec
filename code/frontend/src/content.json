@@ -436,6 +436,7 @@
       "description": "Which therapist works on which day this week, and the times still free.",
       "free_line": "Press a time to book it.",
       "heading": "This week",
+      "lead": "Pick a day, then press a free start time to book it with that therapist. Each visit is 60 or 90 minutes.",
       "off": "Off",
       "title": "This week",
       "week": "The week at a glance"
