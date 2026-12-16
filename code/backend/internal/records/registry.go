@@ -51,6 +51,9 @@ type Collection struct {
 	Fields    []Field
 	SlugFrom  string
 	Singleton bool
+	// Owned collections hold people's own records: every read needs a session,
+	// and a customer's reads are held to the rows of their own account.
+	Owned bool
 }
 
 type opt func(*Field)
@@ -64,6 +67,10 @@ func field(key string, kind Kind, max int, opts ...opt) Field {
 }
 
 func req() opt      { return func(f *Field) { f.Required = true } }
+func readOnly() opt { return func(f *Field) { f.ReadOnly = true } }
+func column(name string) opt {
+	return func(f *Field) { f.Column = name }
+}
 func search() opt   { return func(f *Field) { f.Search = true } }
 func nullable() opt { return func(f *Field) { f.Nullable = true } }
 func hidden() opt   { return func(f *Field) { f.Hidden = true } }
@@ -192,6 +199,28 @@ var collections = []*Collection{
 		},
 	},
 	{
+		// Written by the booking store (POST, and the owner's PUT); the generic
+		// layer reads it, deletes from it, and judges the owner's changes.
+		Name: "bookings", Table: "bookings", Owned: true,
+		Fields: []Field{
+			field("reference", Text, 20, readOnly(), search()),
+			field("customer", Text, 80, req(), search()),
+			field("email", Text, 120, search()),
+			field("phone", Text, 30, search()),
+			field("note", Long, 300),
+			field("treatment", Ref, 0, req(), ref("treatments")),
+			field("minutes", Int, 0, ints(60, 90)),
+			field("therapist", Ref, 0, req(), ref("therapists")),
+			field("date", Date, 10, req()),
+			field("start", Time, 5, req(), column("start_time")),
+			field("end", Time, 5, readOnly(), column("end_time")),
+			field("price", Price, 0, readOnly()),
+			field("status", Text, 0, oneOf("pending", "confirmed", "completed", "cancelled", "no_show"), def("pending")),
+			field("placed_at", Instant, 40, readOnly()),
+			stamp(),
+		},
+	},
+	{
 		Name: "settings", Table: "settings", Singleton: true,
 		Fields: []Field{
 			field("open", Time, 5, req()),
@@ -208,8 +237,7 @@ var collections = []*Collection{
 	},
 }
 
-// Lookup is the collection called name, when this story serves it. bookings is
-// not here: its endpoints belong to the booking stories.
+// Lookup is the collection called name, when it is served.
 func Lookup(name string) (*Collection, bool) {
 	for _, c := range collections {
 		if c.Name == name {
