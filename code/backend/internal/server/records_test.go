@@ -602,6 +602,21 @@ func TestAFormsWholeRecordGoesBackAndEmptyBoxesMeanNotGiven(t *testing.T) {
 	}
 }
 
+func TestWritesTriedWithNoSessionAreCountedAndTheOwnersAreNot(t *testing.T) {
+	s := newSite(t)
+	for i := 0; i < 25; i++ {
+		s.mustBe(s.call("PUT", "/v1/faqs/late", owner, `{"answer":"Same answer."}`), 200)
+	}
+	for i := 0; i < 20; i++ {
+		s.mustBe(s.call("PUT", "/v1/faqs/late", "", `{"answer":"x"}`), 401)
+	}
+	over := s.mustBe(s.call("PUT", "/v1/faqs/late", "", `{"answer":"x"}`), 429)
+	if over.code() != "RATE_LIMITED" || over.header.Get("Retry-After") == "" {
+		t.Fatalf("21st = %s %v", over.raw, over.header)
+	}
+	s.mustBe(s.call("PUT", "/v1/faqs/late", owner, `{"answer":"Still fine."}`), 200)
+}
+
 func TestAnUnreachableDatabaseIs503AndNotARetryableBug(t *testing.T) {
 	s := newSite(t)
 	s.pool.Close()
