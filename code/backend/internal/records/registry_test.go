@@ -275,11 +275,13 @@ func TestAFormsEmptyBoxesAreNotGivenAndTheServersOwnKeysAreIgnored(t *testing.T)
 	if len(det) != 0 {
 		t.Fatalf("details = %v", det)
 	}
-	if out["name"] != "Lotus" || out["minutes_long"] != nil && out["minutes_long"] != int64(0) {
+	if out["name"] != "Lotus" {
 		t.Fatalf("out = %v", out)
 	}
-	if _, ok := out["minutes_long"]; ok {
-		t.Fatalf("an empty box on an add should leave the default, got %v", out["minutes_long"])
+	for _, key := range []string{"minutes_long", "price_long", "status", "id", "updated_at"} {
+		if _, ok := out[key]; ok {
+			t.Fatalf("%s should be left to the database, got %v", key, out[key])
+		}
 	}
 	if got := out["steps"].([]string); len(got) != 2 || got[0] != "a" {
 		t.Fatalf("steps = %v", got)
