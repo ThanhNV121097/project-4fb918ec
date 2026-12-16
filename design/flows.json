@@ -32,8 +32,8 @@
     "auth": true,
     "steps": [
       { "action": "open", "path": "/account" },
-      { "action": "click", "selector": "[data-testid='cancel-bk-1001']" },
-      { "action": "click", "selector": "[data-testid='confirm-cancel-bk-1001']" },
+      { "action": "click", "selector": "[data-testid='cancel-bk-1016']" },
+      { "action": "click", "selector": "[data-testid='confirm-cancel-bk-1016']" },
       { "action": "expect", "selector": "[data-testid='account-empty']" }
     ]
   },
