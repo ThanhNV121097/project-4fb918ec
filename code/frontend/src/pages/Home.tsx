@@ -52,7 +52,7 @@ export default function Home() {
           {treatments.map((p) => (
             <Link key={p.id} to={`/treatments/${p.id}`} data-record={`treatments:${p.id}`} data-testid={`strip-${p.id}`}
               className="flex w-[19rem] shrink-0 snap-start items-center gap-4 rounded bg-surface p-3 [--product-ground:transparent]">
-              <span className={`block w-24 shrink-0 rounded-[var(--radius-sm)] ${tintOf(p.id)}`}>
+              <span className={`block w-24 shrink-0 rounded-[var(--radius-sm)] ${tintOf(p.id, p.tint)}`}>
                 <ProductImage src={p.image} alt={p.name} aspect="4/5" className="rounded-[var(--radius-sm)]" />
               </span>
               <span className="min-w-0">
@@ -171,7 +171,7 @@ function Detail({ treatment: t, kindOf }: { treatment: Treatment; kindOf: (id: s
         <T k="home.detail.title" as="h2" className={`max-w-[12ch] ${big}`} />
         <div className="flex flex-col gap-8 md:flex-row md:items-start">
           <Link to={`/treatments/${t.id}`} className="block w-48 shrink-0 [--product-ground:transparent]">
-            <span className={`block rounded p-2 ${tintOf(t.id)}`}>
+            <span className={`block rounded p-2 ${tintOf(t.id, t.tint)}`}>
               <ProductImage src={t.image} hover={t.image_back} alt={t.name} aspect="4/5" className="rounded-[var(--radius-sm)]" />
             </span>
           </Link>
