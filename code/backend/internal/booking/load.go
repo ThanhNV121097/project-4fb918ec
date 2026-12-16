@@ -77,21 +77,21 @@ func loadTherapists(ctx context.Context, q records.Querier, only string, lock bo
 	return out, rows.Err()
 }
 
-// loadTreatment is the treatment, or nil when there is no such id.
-func loadTreatment(ctx context.Context, q records.Querier, id string, lock bool) (*Treatment, error) {
+// loadTreatment is the treatment, and whether there is one with that id.
+func loadTreatment(ctx context.Context, q records.Querier, id string, lock bool) (Treatment, bool, error) {
 	var t Treatment
 	var status string
 	var b strings.Builder
 	b.WriteString(`SELECT id, category, status, minutes, price, minutes_long, price_long FROM treatments WHERE id = $1` + share(lock))
 	err := q.QueryRow(ctx, b.String(), id).Scan(&t.ID, &t.Category, &status, &t.Minutes, &t.Price, &t.MinutesLong, &t.PriceLong)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil //nolint:nilnil // no such treatment is an answer, not a failure
+		return Treatment{}, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return Treatment{}, false, err
 	}
 	t.Live = status == "live"
-	return &t, nil
+	return t, true, nil
 }
 
 // loadHeld is the live bookings of the therapists from the day before `from`
@@ -139,17 +139,17 @@ func (s *Store) Availability(ctx context.Context, q AvailQuery) (Answer, error) 
 	problems := slices.Clone(q.Problems)
 	var tm *Treatment
 	if q.Treatment != "" {
-		t, err := loadTreatment(ctx, s.pool, q.Treatment, false)
+		t, found, err := loadTreatment(ctx, s.pool, q.Treatment, false)
 		if err != nil {
 			return Answer{}, err
 		}
 		switch {
-		case t == nil:
+		case !found:
 			problems = append(problems, problem("treatment", "UNKNOWN_REFERENCE", "There is no treatment "+q.Treatment+"."))
 		case !t.Live:
 			problems = append(problems, problem("treatment", "TREATMENT_NOT_BOOKABLE", "That treatment is not taking bookings."))
 		default:
-			tm = t
+			tm = &t
 			if _, ok := t.PriceFor(q.Minutes); !ok && (q.Minutes == 60 || q.Minutes == 90) {
 				problems = append(problems, problem("minutes", "NOT_ONE_OF", "That treatment is not offered at that length."))
 			}
@@ -190,7 +190,7 @@ func (s *Store) Availability(ctx context.Context, q AvailQuery) (Answer, error) 
 	if err != nil {
 		return Answer{}, err
 	}
-	last, err := bizclockDay(q.From, q.Days-1)
+	last, err := dayPlus(q.From, q.Days-1)
 	if err != nil {
 		return Answer{}, err
 	}
