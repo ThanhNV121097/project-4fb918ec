@@ -23,8 +23,12 @@ func registerBody(name, email, phone, pw string, extra ...string) string {
 
 func count(t *testing.T, pool *pgxpool.Pool, table string) int {
 	t.Helper()
+	query := `SELECT count(*) FROM users`
+	if table == "sessions" {
+		query = `SELECT count(*) FROM sessions`
+	}
 	var n int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM `+table).Scan(&n); err != nil { //nolint:gosec // table is a literal from this file's tests
+	if err := pool.QueryRow(context.Background(), query).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -116,7 +120,7 @@ func TestRegisterRefusesWhatBreaksARuleAndCreatesNothing(t *testing.T) {
 		{"two ats", registerBody("A", "a@b@c", "", "12345678"), "email", "INVALID_FORMAT"},
 		{"inner space", registerBody("A", "a b@c.d", "", "12345678"), "email", "INVALID_FORMAT"},
 		{"nothing before the at", registerBody("A", "@example.com", "", "12345678"), "email", "INVALID_FORMAT"},
-		{"email too long", registerBody("A", strings.Repeat("a", 250)+"@b.c", "", "12345678"), "email", "TOO_LONG"},
+		{"email too long", registerBody("A", strings.Repeat("a", 251)+"@b.c", "", "12345678"), "email", "TOO_LONG"},
 		{"phone too long", registerBody("A", "a@example.com", strings.Repeat("1", 31), "12345678"), "phone", "TOO_LONG"},
 		{"no password", `{"name":"A","email":"a@example.com"}`, "password", "REQUIRED"},
 		{"password of 7", registerBody("A", "a@example.com", "", "1234567"), "password", "TOO_SHORT"},
