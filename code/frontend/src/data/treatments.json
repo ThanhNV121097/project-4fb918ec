@@ -1,6 +1,7 @@
 [
   {
     "id": "signature-lotus-facial",
+    "tint": 1,
     "name": "Signature Lotus Facial",
     "category": "facial",
     "summary": "A six-step facial built around white lotus, for tired or dull skin.",
@@ -30,6 +31,7 @@
   },
   {
     "id": "herbal-compress-massage",
+    "tint": 3,
     "name": "Herbal Compress Massage",
     "category": "herbal",
     "summary": "Warm cloth pouches of lemongrass, ginger and turmeric rolled over back and legs.",
@@ -58,6 +60,7 @@
   },
   {
     "id": "aroma-body-massage",
+    "tint": 2,
     "name": "Aroma Body Massage",
     "category": "body",
     "summary": "Slow, flowing strokes with warm oil: the classic full-body hour.",
@@ -86,6 +89,7 @@
   },
   {
     "id": "herbal-hair-wash",
+    "tint": 4,
     "name": "Herbal Hair Wash Ritual",
     "category": "hair",
     "summary": "Gội đầu dưỡng sinh: bồ kết rinse, scalp acupressure and a long head massage.",
@@ -115,6 +119,7 @@
   },
   {
     "id": "herbal-clarifying-facial",
+    "tint": 2,
     "name": "Herbal Clarifying Facial",
     "category": "facial",
     "summary": "Tía tô and diếp cá for blemish-prone skin, with careful, gentle extractions.",
@@ -144,6 +149,7 @@
   },
   {
     "id": "jade-gua-sha-glow",
+    "tint": 4,
     "name": "Jade Gua Sha Glow",
     "category": "facial",
     "summary": "A sculpting face massage with cool jade, and no heavy products left on the skin.",
@@ -173,6 +179,7 @@
   },
   {
     "id": "hot-stone-massage",
+    "tint": 3,
     "name": "Hot Stone Massage",
     "category": "body",
     "summary": "Warm basalt stones set along the spine and used to carry the strokes.",
@@ -201,6 +208,7 @@
   },
   {
     "id": "neck-shoulder-release",
+    "tint": 1,
     "name": "Neck, Shoulder & Back Release",
     "category": "body",
     "summary": "Firm, focused work on the upper back, finished with a hot herbal pack.",
@@ -229,6 +237,7 @@
   },
   {
     "id": "scalp-detox-head-spa",
+    "tint": 4,
     "name": "Scalp Detox Head Spa",
     "category": "hair",
     "summary": "A deeper wash with a salt scrub and a warm compress for a heavy, oily scalp.",
@@ -258,6 +267,7 @@
   },
   {
     "id": "head-face-ritual",
+    "tint": 1,
     "name": "Head & Face Ritual",
     "category": "hair",
     "summary": "A herbal hair wash and a face cleanse in one 90-minute sitting.",
@@ -285,6 +295,7 @@
   },
   {
     "id": "ginger-foot-ritual",
+    "tint": 2,
     "name": "Ginger & Lemongrass Foot Ritual",
     "category": "herbal",
     "summary": "A warm herbal foot soak, a scrub and reflexology for tired legs.",
@@ -313,6 +324,7 @@
   },
   {
     "id": "herbal-steam-scrub",
+    "tint": 3,
     "name": "Herbal Steam & Body Scrub",
     "category": "herbal",
     "summary": "A herbal steam, a salt-and-herb scrub and a cooling rinse for smooth skin.",
