@@ -19,7 +19,7 @@ Section order on the home page follows the template: name → framed photographs
 
 - **Accent** `#E74421` → `#CF3E36` (lotus coral). Still the one saturated warm colour; darkened a little so white capitals clear 4.5:1, and turned towards the pink of the sen flower.
 - **Tints** lilac and pale blue → lotus pink `#F7E4E6` and celadon `#E3EFE7`; butter and peach kept. Four pale tiles, each with one job: tell treatments apart.
-- **Secondary ink** `#8A8A8A` → `#636363`, and the **frame fill** over a photograph from the template's faint grey to a warm 56% near-black: the template's grey read 3.2:1 on its own ground and its frame lost its words on a pale photograph; both now clear AA.
+- **Secondary ink** `#8A8A8A` → `#636363`, and the **frame fill** over a photograph from the template's faint grey to a warm 28% near-black haze (it was 56%, which turned the frame into a slab that hid the oil bottle it names; the words keep their contrast from the text-shadow and the 3px blur): the template's grey read 3.2:1 on its own ground and its frame lost its words on a pale photograph; the ink now clears AA.
 - **Soft band** `#F8E3DA` → `#F9E2DD`. Everything else — Inter 500, 72px / 40px, −0.04em, `--radius` 12px, 8px on inputs, the 1500px page, the card elevation — is the template's.
 
 ## What the template has that this build cannot make
