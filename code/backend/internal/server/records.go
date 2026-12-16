@@ -13,6 +13,7 @@ import (
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/bizclock"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/principal"
+	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/ratelimit"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/records"
 	"github.com/ThanhNV121097/project-4fb918ec/backend/internal/upload"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,16 +22,24 @@ import (
 // statementTimeout bounds every query of a request.
 const statementTimeout = 5 * time.Second
 
+// strangersPerHour is how many writes one address may try with no session.
+const strangersPerHour = 20
+
 type recordsAPI struct {
-	store   *records.Store
-	uploads upload.Store
+	store     *records.Store
+	uploads   upload.Store
+	strangers *ratelimit.Limiter
 }
 
 // mountRecords serves the schema-driven collections and the picture upload.
 // A literal segment beats {collection}, so /v1/uploads and /v1/files/{name}
 // need no special order; the booking stories add their own fixed paths beside.
 func mountRecords(mux *http.ServeMux, pool *pgxpool.Pool) {
-	a := &recordsAPI{store: records.NewStore(pool), uploads: upload.FromEnv()}
+	a := &recordsAPI{
+		store:     records.NewStore(pool),
+		uploads:   upload.FromEnv(),
+		strangers: ratelimit.New(strangersPerHour, time.Hour),
+	}
 	mux.HandleFunc("GET /v1/{collection}", a.list)
 	mux.HandleFunc("GET /v1/{collection}/{id}", a.one)
 	mux.HandleFunc("POST /v1/{collection}", a.add)
@@ -58,8 +67,18 @@ func collection(w http.ResponseWriter, r *http.Request) (*records.Collection, bo
 }
 
 // admin is true for the owner or an admin; otherwise the 401 or 403 is written.
-func admin(w http.ResponseWriter, r *http.Request) bool {
-	if e := principal.RequireAdmin(principal.From(r.Context())); e != nil {
+// A caller with no session is counted per address first: a script probing the
+// write routes is slowed, and the owner, whose session is read before the
+// limiter, is never counted.
+func (a *recordsAPI) admin(w http.ResponseWriter, r *http.Request) bool {
+	id := principal.From(r.Context())
+	if id.Role == "" {
+		if ok, wait := a.strangers.Allow(ratelimit.ClientIP(r)); !ok {
+			ratelimit.Refuse(w, wait)
+			return false
+		}
+	}
+	if e := principal.RequireAdmin(id); e != nil {
 		apikit.Write(w, r, e)
 		return false
 	}
@@ -128,7 +147,7 @@ func body(w http.ResponseWriter, r *http.Request) (map[string]any, bool) {
 
 func (a *recordsAPI) add(w http.ResponseWriter, r *http.Request) {
 	c, ok := collection(w, r)
-	if !ok || !admin(w, r) {
+	if !ok || !a.admin(w, r) {
 		return
 	}
 	if c.Singleton {
@@ -153,7 +172,7 @@ func (a *recordsAPI) add(w http.ResponseWriter, r *http.Request) {
 
 func (a *recordsAPI) change(w http.ResponseWriter, r *http.Request) {
 	c, ok := collection(w, r)
-	if !ok || !admin(w, r) {
+	if !ok || !a.admin(w, r) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), statementTimeout)
@@ -177,7 +196,7 @@ func (a *recordsAPI) change(w http.ResponseWriter, r *http.Request) {
 
 func (a *recordsAPI) remove(w http.ResponseWriter, r *http.Request) {
 	c, ok := collection(w, r)
-	if !ok || !admin(w, r) {
+	if !ok || !a.admin(w, r) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), statementTimeout)
@@ -217,7 +236,7 @@ func (a *recordsAPI) present(ctx context.Context, w http.ResponseWriter, r *http
 
 // upload keeps a picture and answers the address a record stores for it.
 func (a *recordsAPI) upload(w http.ResponseWriter, r *http.Request) {
-	if !admin(w, r) {
+	if !a.admin(w, r) {
 		return
 	}
 	saved, err := a.uploads.FromRequest(w, r, "file")
