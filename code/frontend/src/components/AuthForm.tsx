@@ -96,7 +96,7 @@ export default function AuthForm({ mode, next, other }: { mode: "in" | "up"; nex
       )}
       <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.password" className="text-ink-soft" />
         <input id="signin-password" name="password" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={mode === "up" ? 8 : undefined} maxLength={PASSWORD_MAX} aria-invalid={invalid("password")} aria-describedby={refusal?.field === "password" ? "auth-error" : undefined} className={input} /></label>
-      {refusal && <T k={errorKey(refusal.reason, mode)} as="p" id="auth-error" role="alert" className="text-sm text-danger" />}
+      {refusal && <p id="auth-error" role="alert" className="text-sm text-danger"><T k={errorKey(refusal.reason, mode)} /></p>}
       <AccentButton type="submit" magnetic testid="signin-submit" disabled={sending} className="mt-2">
         <Icon name={mode === "in" ? "login" : "account"} size={16} /><T k={sending ? "pages.signin.sending" : `pages.${key}.submit`} />
       </AccentButton>
