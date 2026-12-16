@@ -14,7 +14,7 @@ import Rating from "../components/Rating";
 import RelatedRow from "../components/RelatedRow";
 import ReviewCard from "../components/ReviewCard";
 import SpecList from "../components/SpecList";
-import TreatmentCard from "../components/TreatmentCard";
+import TreatmentCard, { tintOf } from "../components/TreatmentCard";
 import VariantPicker from "../components/VariantPicker";
 
 /**
@@ -79,7 +79,7 @@ export default function Treatment() {
           <AccentButton to={`/book?treatment=${item.id}&minutes=${minutes}`} magnetic testid="product-add">
             <Icon name="date" size={16} /><T k="pages.treatment.book" />
           </AccentButton>
-          <ul className="flex flex-col gap-3 rounded bg-surface p-5 text-sm text-ink">
+          <ul className={`flex flex-col gap-3 rounded p-5 text-sm text-ink ${tintOf(item.id, item.tint)}`}>
             <li className="flex items-center gap-3"><Icon name="returns" size={18} className="text-ink-soft" /><span><T k="pages.treatment.cancel_before" /> <span className="tabular-nums">{settings?.cancel_hours ?? 4}</span> <T k="pages.treatment.cancel_hours" /></span></li>
             <li className="flex items-center gap-3"><Icon name="cash" size={18} className="text-ink-soft" /><T k="pages.treatment.pay" /></li>
             {hours && <li className="flex items-center gap-3"><Icon name="hours" size={18} className="text-ink-soft" /><span><T k="pages.treatment.open" /> {hours}</span></li>}
