@@ -305,6 +305,11 @@
       },
       "signin": {
         "description": "Run the spa: bookings, the menu and the team.",
+        "error_customer": "This door is for the owner and the admins. Your booking account signs in here:",
+        "error_customer_link": "Sign in as a guest",
+        "error_invalid": "Check your email address and password.",
+        "error_limited": "Too many attempts. Please try again later.",
+        "error_unreachable": "We could not sign you in. Please try again.",
         "lines": [
           "Today's bookings and who is on shift",
           "Treatments, prices and plans",
