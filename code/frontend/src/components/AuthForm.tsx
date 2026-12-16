@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type InvalidEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { T } from "../editable";
 import { signIn, signInWithPassword } from "../lib/session";
@@ -78,6 +78,13 @@ export default function AuthForm({ mode, next, other }: { mode: "in" | "up"; nex
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [sending, setSending] = useState(false);
   const invalid = (field: AuthField) => (refusal?.field === field ? true : undefined);
+  // The browser trims a type=email value, so spaces alone arrive as "missing": only a field never typed in keeps the browser's own message.
+  const typedInEmail = useRef(false);
+  const emailMissing = (e: InvalidEvent<HTMLInputElement>) => {
+    if (mode !== "in" || !typedInEmail.current || !e.currentTarget.validity.valueMissing) return;
+    e.preventDefault();
+    setRefusal({ reason: "credentials", field: "email" });
+  };
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -104,7 +111,7 @@ export default function AuthForm({ mode, next, other }: { mode: "in" | "up"; nex
           <input id="reg-name" name="name" autoComplete="name" required maxLength={MAX_LENGTH.name} aria-invalid={invalid("name")} aria-describedby={refusal?.field === "name" ? "auth-error" : undefined} className={input} /></label>
       )}
       <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.email" className="text-ink-soft" />
-        <input id="signin-email" name="email" type="email" autoComplete="email" required maxLength={MAX_LENGTH.email} aria-invalid={invalid("email")} aria-describedby={refusal?.field === "email" ? "auth-error" : undefined} className={input} /></label>
+        <input id="signin-email" name="email" type="email" autoComplete="email" required maxLength={MAX_LENGTH.email} onInput={(e) => { typedInEmail.current = !String((e.nativeEvent as InputEvent).inputType ?? "").startsWith("delete"); }} onInvalid={emailMissing} aria-invalid={invalid("email")} aria-describedby={refusal?.field === "email" ? "auth-error" : undefined} className={input} /></label>
       {mode === "up" && (
         <label className="flex flex-col gap-2 text-sm"><T k="pages.signin.phone" className="text-ink-soft" />
           <input id="reg-phone" name="phone" type="tel" autoComplete="tel" maxLength={PHONE_MAX} className={input} /></label>
