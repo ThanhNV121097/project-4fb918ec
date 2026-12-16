@@ -3,9 +3,10 @@ import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection } from "../data";
 import { businessNow, formatDate } from "../lib/format";
-import { nextDays, slotsFor, toMinutes, worksOn } from "../lib/booking";
+import { nextDays } from "../lib/booking";
 import { clock, dayParts } from "../lib/clock";
-import { shortName, type Booking, type Settings, type Therapist } from "../lib/spa";
+import { hourlyTimes, isOff, useWeek } from "../lib/schedule";
+import { shortName, type Therapist } from "../lib/spa";
 import Icon from "../components/Icon";
 import PageHead from "../components/PageHead";
 import { tintOf } from "../components/TreatmentCard";
@@ -20,8 +21,7 @@ export default function Schedule() {
   usePageMeta("pages.schedule.title", "pages.schedule.description");
   const [params, setParams] = useSearchParams();
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
-  const bookings = useCollection<Booking>("bookings", { pageSize: 1000 }).items;
-  const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
+  const week = useWeek();
   const off = useContent("pages.schedule.off");
   const weekLabel = useContent("pages.schedule.week");
   const now = businessNow();
@@ -55,7 +55,8 @@ export default function Schedule() {
 
       {/* The week at a glance, from 768px. */}
       <section className="mt-10 hidden md:block">
-        <table data-testid="week-table" aria-label={weekLabel} className="w-full table-fixed text-sm">
+        <h2 id="week-glance" className="pb-3 text-sm text-ink-soft">{weekLabel}</h2>
+        <table data-testid="week-table" aria-labelledby="week-glance" className="w-full table-fixed text-sm">
           <thead>
             <tr className="text-left text-[0.8125rem] uppercase tracking-wider text-ink-soft">
               <th scope="col" className="w-[20%] py-3 pr-4 font-normal"><T k="pages.schedule.col_who" /></th>
@@ -72,8 +73,8 @@ export default function Schedule() {
                   </span>
                 </th>
                 {days.map((d) => (
-                  <td key={d} className={`py-3 pr-3 text-[0.8125rem] tabular-nums ${d === day ? "bg-[var(--tint-3)]/60" : ""} ${worksOn(p, d) ? "text-ink" : "text-ink-soft"}`}>
-                    {worksOn(p, d) ? hours(p).replace("–", " – ") : off}
+                  <td key={d} className={`py-3 pr-3 text-[0.8125rem] tabular-nums ${d === day ? "bg-[var(--tint-3)]/60" : ""} ${isOff(week, p.id, d) ? "text-ink-soft" : "text-ink"}`}>
+                    {isOff(week, p.id, d) ? off : hours(p).replace("–", " – ")}
                   </td>
                 ))}
               </tr>
@@ -89,10 +90,8 @@ export default function Schedule() {
         </h2>
         <ul className="mt-6 flex flex-col">
           {team.map((p) => {
-            const works = worksOn(p, day);
-            const hourly = settings && works
-              ? slotsFor({ therapist: p, date: day, minutes: 60, bookings, settings, now }).filter((s) => toMinutes(s.start) % 60 === 0)
-              : [];
+            const works = !isOff(week, p.id, day);
+            const hourly = hourlyTimes(week, p.id, day);
             return (
               <li key={p.id} data-record={`therapists:${p.id}`} className="grid gap-4 border-b border-line py-5 md:grid-cols-[16rem_1fr] md:items-center">
                 <div className="flex items-center gap-4">
