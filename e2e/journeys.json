@@ -311,6 +311,24 @@
         }
       ],
       "story": "This week: the schedule from free times"
+    },
+    {
+      "name": "A guest opening the account page is sent to sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/account"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "See your bookings, cancel one, or book again without typing your details"
+        }
+      ],
+      "story": "Your account: your bookings and cancelling"
     }
   ]
 }
