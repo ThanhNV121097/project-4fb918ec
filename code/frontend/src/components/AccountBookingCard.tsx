@@ -68,7 +68,7 @@ export default function AccountBookingCard({ booking: b, name, who, tint, may, l
         </p>
       )}
       {asking && allowed && (
-        <div className="mt-4 border-t border-line pt-4" role="alertdialog" aria-label={name}>
+        <div className="mt-4 border-t border-line pt-4" role="group" aria-label={name}>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <p className="text-sm text-ink"><T k="pages.account.sure" /> {name}, {formatDate(b.date, "medium")} {clock(b.start)}?</p>
             <div className="flex gap-3">
@@ -78,7 +78,7 @@ export default function AccountBookingCard({ booking: b, name, who, tint, may, l
                 className={`rounded-[var(--radius-sm)] bg-danger px-4 py-2 text-sm text-danger-ink disabled:cursor-not-allowed disabled:opacity-50 ${focus}`}><T k="pages.account.yes_cancel" /></button>
             </div>
           </div>
-          {failed && <T k="pages.account.cancel_failed" as="p" className="mt-3 text-sm text-danger" />}
+          {failed && <p role="alert" className="mt-3 text-sm text-danger"><T k="pages.account.cancel_failed" /></p>}
         </div>
       )}
     </li>
