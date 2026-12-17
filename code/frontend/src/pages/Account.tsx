@@ -3,7 +3,6 @@ import { T } from "../editable";
 import { usePageMeta } from "../seo";
 import { useCollection } from "../data";
 import { signOut, useSession, useSessionReady } from "../lib/session";
-import { useDemo } from "../lib/demo";
 import { businessNow } from "../lib/format";
 import { bookAgain, isComing, mayCancel, useMyBookings } from "../lib/my-bookings";
 import { shortName, type Booking, type Settings, type Therapist, type Treatment } from "../lib/spa";
@@ -15,8 +14,6 @@ import Icon from "../components/Icon";
 import SplitHeading from "../motion/SplitHeading";
 import TreatmentCard, { tintOf } from "../components/TreatmentCard";
 
-const DEMO_GUEST = { email: "linh.tran@example.com", name: "Linh Trần" };
-
 /**
  * THE ACCOUNT: who is signed in, the bookings still to come with the way to
  * cancel each of them, and the ones that are behind. A guest is sent to sign
@@ -26,16 +23,15 @@ export default function Account({ initial }: { initial?: Booking[] }) {
   usePageMeta("pages.account.title", "pages.account.description");
   const session = useSession();
   const ready = useSessionReady();
-  const demo = useDemo();
   // The server has not said yet who this is: a reload must not send a signed-in customer to sign in.
-  if (!session && !demo && !ready) return null;
-  if (!session && !demo) return <Navigate to="/sign-in?next=/account" replace />;
-  const who = session ?? DEMO_GUEST;
-  return <AccountView email={who.email} name={who.name} initial={initial} />;
+  if (!session && !ready) return null;
+  if (!session) return <Navigate to="/sign-in?next=/account" replace />;
+  // An admin has no bookings of their own: the list route would answer everyone's.
+  return <AccountView email={session.email} name={session.name} own={session.role !== "admin"} initial={initial} />;
 }
 
-function AccountView({ email, name, initial }: { email: string; name: string; initial?: Booking[] }) {
-  const { items, loading, late, cancel } = useMyBookings(email, initial);
+function AccountView({ email, name, own, initial }: { email: string; name: string; own: boolean; initial?: Booking[] }) {
+  const { items, loading, late, cancel } = useMyBookings(own ? email : null, initial);
   const treatments = useCollection<Treatment>("treatments", { pageSize: 100 }).items;
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
