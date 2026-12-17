@@ -9,7 +9,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-The design is approved and the foundation is written. Being built: 1 of 7 stories done.
+Finished — 7 of 7 stories done — and live at http://proj-4fb918ec42704b0a.localhost.
 
 ## What it must do
 
@@ -71,12 +71,12 @@ Each story is built, reviewed, tested and merged on its own.
 | # | Story | Module | Priority | Status |
 |---|---|---|---|---|
 | 1 | The site as designed | site | P1 | done |
-| 2 | Site data from the database | data | P1 | planned |
-| 3 | Owner sign-in: admin session and guarded management area | auth | P1 | planned |
-| 4 | Customer sign-up and sign-in: accounts | auth | P1 | planned |
-| 5 | Make a booking: bookings, free times and confirmation | booking | P1 | planned |
-| 6 | Your account: your bookings and cancelling | booking | P1 | planned |
-| 7 | This week: the schedule from free times | booking | P1 | planned |
+| 2 | Site data from the database | data | P1 | done |
+| 3 | Owner sign-in: admin session and guarded management area | auth | P1 | done |
+| 4 | Customer sign-up and sign-in: accounts | auth | P1 | done |
+| 5 | Make a booking: bookings, free times and confirmation | booking | P1 | done |
+| 6 | Your account: your bookings and cancelling | booking | P1 | done |
+| 7 | This week: the schedule from free times | booking | P1 | done |
 
 ## Built with
 
@@ -112,6 +112,15 @@ Each story is built, reviewed, tested and merged on its own.
 - [`docs/booking/SRS.md`](docs/booking/SRS.md) — requirements for the `booking` module
 - [`docs/data/SRS.md`](docs/data/SRS.md) — requirements for the `data` module
 - [`docs/site/SRS.md`](docs/site/SRS.md) — requirements for the `site` module
+- [`docs/auth/test-cases/`](docs/auth/test-cases) — 2 test case file(s)
+- [`docs/booking/test-cases/`](docs/booking/test-cases) — 3 test case file(s)
+- [`docs/data/test-cases/`](docs/data/test-cases) — 1 test case file(s)
+- [`docs/auth/stories/customer-sign-up-and-sign-in-accounts.md`](docs/auth/stories/customer-sign-up-and-sign-in-accounts.md)
+- [`docs/auth/stories/owner-sign-in-admin-session-and-guarded-management-area.md`](docs/auth/stories/owner-sign-in-admin-session-and-guarded-management-area.md)
+- [`docs/booking/stories/make-a-booking-bookings-free-times-and-confirmatio.md`](docs/booking/stories/make-a-booking-bookings-free-times-and-confirmatio.md)
+- [`docs/booking/stories/this-week-the-schedule-from-free-times.md`](docs/booking/stories/this-week-the-schedule-from-free-times.md)
+- [`docs/booking/stories/your-account-your-bookings-and-cancelling.md`](docs/booking/stories/your-account-your-bookings-and-cancelling.md)
+- [`docs/data/stories/site-data-from-the-database.md`](docs/data/stories/site-data-from-the-database.md)
 
 ## Getting started
 
@@ -159,7 +168,7 @@ cd code/backend && go vet ./... && go test ./...   # SQL tests read TEST_DATABAS
 
 ## Deployment
 
-Every push to `main` runs CI, builds the containers and publishes their images, tagged by commit SHA (`.github/workflows/publish.yml`); there is no `latest`. Agent Team deploys the head of `main` once every story is merged, and again when the owner publishes changes from the Studio.
+Every push to `main` runs CI, builds the containers and publishes their images, tagged by commit SHA (`.github/workflows/publish.yml`); there is no `latest`. Agent Team deploys the head of `main` once every story is merged, and again when the owner publishes changes from the Studio. The site answers at http://proj-4fb918ec42704b0a.localhost.
 
 ---
 
