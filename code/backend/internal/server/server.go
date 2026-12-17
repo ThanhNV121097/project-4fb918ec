@@ -63,6 +63,7 @@ func routes(mux *http.ServeMux, pool *pgxpool.Pool, store *auth.Store) {
 	placed := booking.NewStore(pool)
 	mountRecords(mux, pool, placed)
 	mountBookings(mux, placed)
+	mountCancel(mux, placed)
 }
 
 type recorder struct {
