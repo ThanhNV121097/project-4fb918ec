@@ -14,9 +14,15 @@ export function isComing(b: Pick<Booking, "status" | "date" | "start">, now: Now
   return LIVE.includes(b.status ?? "") && minutesUntil(b.date, b.start, now) >= 0;
 }
 
-/** May the guest still cancel it online: exactly at the cut-off is allowed. The server judges again. */
-export function mayCancel(b: Pick<Booking, "status" | "date" | "start">, cancelHours: number, now: Now): boolean {
-  return LIVE.includes(b.status ?? "") && minutesUntil(b.date, b.start, now) >= cancelHours * 60;
+/**
+ * May the guest still cancel it online: exactly at the cut-off is allowed. The
+ * server judges to the second, so the seconds already gone from the minute
+ * `now` names (read off `at`, the instant `now` was taken from) count here too;
+ * otherwise the button would show for up to a minute past the cut-off.
+ */
+export function mayCancel(b: Pick<Booking, "status" | "date" | "start">, cancelHours: number, now: Now, at: Date = new Date()): boolean {
+  const elapsed = at.getSeconds() + at.getMilliseconds() / 1000;
+  return LIVE.includes(b.status ?? "") && minutesUntil(b.date, b.start, now) * 60 - elapsed >= cancelHours * 3600;
 }
 
 /** Up to `max` treatments to book again: the guest's most booked first, then the rest in menu order. */
