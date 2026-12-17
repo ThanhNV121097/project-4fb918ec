@@ -35,7 +35,8 @@ function AccountView({ email, name, own, initial }: { email: string; name: strin
   const treatments = useCollection<Treatment>("treatments", { pageSize: 100 }).items;
   const team = useCollection<Therapist>("therapists", { pageSize: 50 }).items;
   const settings = useCollection<Settings>("settings", { pageSize: 1 }).items[0];
-  const now = businessNow();
+  const at = new Date();
+  const now = businessNow(at);
   const stamp = (b: Booking) => `${b.date} ${b.start}`;
   const coming = items.filter((b) => isComing(b, now)).sort((a, b) => stamp(a).localeCompare(stamp(b)));
   const past = items.filter((b) => !isComing(b, now)).sort((a, b) => stamp(b).localeCompare(stamp(a)));
@@ -83,7 +84,7 @@ function AccountView({ email, name, own, initial }: { email: string; name: strin
                 name={nameOf(b.treatment)}
                 who={whoOf(b.therapist)}
                 tint={tintOf(b.treatment, treatmentOf(b.treatment)?.tint)}
-                may={settings ? mayCancel(b, settings.cancel_hours, now) : undefined}
+                may={settings ? mayCancel(b, settings.cancel_hours, now, at) : undefined}
                 late={late.has(b.id)}
                 onCancel={cancel}
               />
