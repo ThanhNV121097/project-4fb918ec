@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { minutesUntil, type Now } from "./booking";
+import { signOut } from "./session";
 import type { Booking, Treatment } from "./spa";
-import { ApiError, cancelBooking, getBooking, listBookingsPage } from "./mock/your-account-your-bookings-and-cancelling";
+import { ApiError, cancelBooking, getBooking, listBookingsPage } from "./your-account-your-bookings-and-cancelling";
 
 /** What pressing "Cancel booking" came to. */
 export type CancelResult = "done" | "late" | "unreachable";
@@ -13,7 +14,7 @@ export function isComing(b: Pick<Booking, "status" | "date" | "start">, now: Now
   return LIVE.includes(b.status ?? "") && minutesUntil(b.date, b.start, now) >= 0;
 }
 
-/** May the guest still cancel it online: exactly at the cut-off is allowed. */
+/** May the guest still cancel it online: exactly at the cut-off is allowed. The server judges again. */
 export function mayCancel(b: Pick<Booking, "status" | "date" | "start">, cancelHours: number, now: Now): boolean {
   return LIVE.includes(b.status ?? "") && minutesUntil(b.date, b.start, now) >= cancelHours * 60;
 }
@@ -29,27 +30,32 @@ export function bookAgain(treatments: readonly Treatment[], mine: readonly Booki
 }
 
 /**
- * The signed-in guest's own bookings, every page of them, and the one way to
- * cancel. Pass `initial` to start with the first paint's data already there.
+ * The signed-in customer's own bookings, every page of them, and the one way
+ * to cancel. The server answers only the session's account; `owner` is the
+ * account's email, used to read again when it changes, and null reads nothing
+ * (an admin has no bookings of their own and the list route would answer
+ * everyone's). Pass `initial` to start with the first paint's data already there.
  */
-export function useMyBookings(email: string, initial?: Booking[]) {
+export function useMyBookings(owner: string | null, initial?: Booking[]) {
   const [items, setItems] = useState<Booking[]>(initial ?? []);
-  const [loading, setLoading] = useState(!initial);
+  const [loading, setLoading] = useState(!initial && owner !== null);
   const [late, setLate] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
-    if (initial) return;
+    if (initial || owner === null) return;
     let live = true;
     (async () => {
       const all: Booking[] = [];
       try {
         for (let page = 1; ; page += 1) {
-          const got = await listBookingsPage(email, page);
+          const got = await listBookingsPage(page);
           all.push(...got.items);
-          if (got.items.length < got.limit) break;
+          if (got.items.length < got.limit || all.length >= got.total) break;
         }
-      } catch {
-        /* what was read stays on the page */
+      } catch (err) {
+        // A session that ended is a guest: the page's guard sends them to sign in.
+        if (err instanceof ApiError && err.status === 401) signOut();
+        /* otherwise what was read stays on the page */
       }
       if (live) {
         setItems(all);
@@ -59,20 +65,26 @@ export function useMyBookings(email: string, initial?: Booking[]) {
     return () => {
       live = false;
     };
-  }, [email, initial]);
+  }, [owner, initial]);
 
   const replace = useCallback((next: Booking) => setItems((all) => all.map((b) => (b.id === next.id ? next : b))), []);
 
   const cancel = useCallback(async (id: string): Promise<CancelResult> => {
     try {
-      replace(await cancelBooking(email, id));
+      replace(await cancelBooking(id));
       return "done";
     } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
       const code = err instanceof ApiError ? err.code : "UNAVAILABLE";
-      if (code === "UNAVAILABLE") return "unreachable";
-      // Refused for a reason the page did not know: read the booking again.
+      // The server could not do it and nothing changed: the question stays open.
+      if (code === "UNAVAILABLE" || code === "INTERNAL") return "unreachable";
+      if (status === 401) {
+        signOut();
+        return "unreachable";
+      }
+      // Any other refusal (NOT_LIVE, a 404) closes the question: the booking is read again and shown as it is now.
       try {
-        replace(await getBooking(email, id));
+        replace(await getBooking(id));
       } catch {
         setItems((all) => all.filter((b) => b.id !== id));
       }
@@ -82,7 +94,7 @@ export function useMyBookings(email: string, initial?: Booking[]) {
       }
       return "done";
     }
-  }, [email, replace]);
+  }, [replace]);
 
   return { items, loading, late, cancel };
 }
